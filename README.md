@@ -1,0 +1,19 @@
+# EmreGK9 (Fabric, Minecraft 1.21.11)
+
+Client-Mod für emregk9_live. Design in Gold und Hellrosa, sein Skin im Menü und im Hauptmenü. Kein Gambling, keine Spawnerpreise, kein Auto-Update.
+
+**Anleitung:** öffnet sich beim ersten Betreten einer Welt, später über Menü → Anleitung oder `/emre anleitung`.
+
+**Tasten:** J = Menü · C (halten) = Zoom · H = Twitch-Chat ein/aus · F9 = Screenshot ohne HUD
+
+| Bereich | Funktionen |
+|---|---|
+| Chat | Twitch-Chat im Spiel, zweiter Chat, Werbeblocker, Pay- & TPA-Schutz, Befehls-Tasten |
+| HUD | Uhr, FPS/Ping, Koordinaten, Keystrokes, Modul-Liste, RAM, Kompass, Rüstung, Item-Zähler, PvP-Anzeige, PvP-Items, Totem-Pops, Kampf-Kit, Wegpunkte, Notizen, Scoreboard |
+| Visuals | Emre-Totem, Fullbright, NoFog, Anti-Leak, Partikel, Jump-Ringe, Regen, Low-HP-Warnung, Zoom, Fadenkreuz, Treffer-Effekte, Partikel ausblenden, Menü-Design |
+| Stream | Auktion, Giveaway, Spenden & Top-Spender, Werbung |
+| Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse, FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
+| Musik / Server | Spotify, Beitreten-Button |
+
+Installieren: Fabric Loader und Fabric API für 1.21.11, dann die Jar nach `%appdata%\.minecraft\mods` legen.
+Bauen: Jeder Push baut die Jar über GitHub Actions (Artifact `emregk9-jar`, Release `latest`).
