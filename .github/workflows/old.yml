@@ -17,7 +17,7 @@ jobs:
         with: { gradle-version: 9.2.1 }
       - shell: bash
         run: |
-          MC=${{ matrix.mc }}
+          set +e; MC=${{ matrix.mc }}
           FAPI=$(curl -s -G 'https://api.modrinth.com/v2/project/fabric-api/version' --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].version_number')
           YARN=$(curl -s https://meta.fabricmc.net/v2/versions/yarn/$MC | jq -r '.[0].version')
           C=$MC; [ "$MC" = 1.21.7 ] && C=1.21.6; [ "$MC" = 1.21.8 ] && C=1.21.6; [ "$MC" = 1.21.10 ] && C=1.21.9
