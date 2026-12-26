@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "emregk9",
+  "version": "${version}",
+  "name": "EmreGK9",
+  "description": "Client-Mod für emregk9_live: HUDs, Visuals, PvP-Anzeigen, Tools, Twitch-Chat, Auktion & Giveaway, Spotify. Kein Gambling.",
+  "authors": [
+    "ventlukas-web"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "de.emregk9.EmreClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "${mc}",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "contributors": [
+    "6po"
+  ],
+  "contact": {
+    "homepage": "https://www.twitch.tv/emregk9"
+  },
+  "mixins": [
+    "emregk9.mixins.json"
+  ]
+}

@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.14-SNAPSHOT'
 }
 
-base { archivesName = 'emregk9' }
+base { archivesName = "EmreGK9" }
 version = '1.6.0'
 group = 'de.emregk9'
 

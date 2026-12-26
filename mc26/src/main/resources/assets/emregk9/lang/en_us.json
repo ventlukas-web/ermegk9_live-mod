@@ -1,0 +1,18 @@
+{
+  "key.category.emregk9.main": "EmreGK9",
+  "key.emregk9.menu": "EmreGK9 Menu",
+  "key.emregk9.toggle": "Toggle Twitch Chat",
+  "key.emregk9.hud": "Move HUDs",
+  "key.emregk9.fullbright": "Toggle Fullbright",
+  "key.emregk9.shot": "Screenshot without HUD",
+  "key.emregk9.calc": "Open Calculator",
+  "key.emregk9.notes": "Open Notes",
+  "key.emregk9.timer": "Open Timer & Stopwatch",
+  "key.emregk9.zoom": "Zoom (hold)",
+  "key.emregk9.cmd1": "Autotext 1",
+  "key.emregk9.cmd2": "Autotext 2",
+  "key.emregk9.cmd3": "Autotext 3",
+  "key.emregk9.cmd4": "Autotext 4",
+  "key.emregk9.cmd5": "Autotext 5",
+  "key.emregk9.cmd6": "Autotext 6"
+}
