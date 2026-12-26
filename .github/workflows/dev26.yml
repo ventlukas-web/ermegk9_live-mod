@@ -25,14 +25,17 @@ jobs:
           A="-Pminecraft_version=$MC -Pcompat=$C -Pmc_range=~$C -Pfabric_api_version=$FAPI"
           set +e
           gradle build $A --no-daemon > out.txt 2>&1 || { grep -A8 -E "error:|went wrong|Could not" out.txt | sed 's/^/@@ /'; exit 1; }
-          sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq xvfb xdotool imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers >/dev/null 2>&1
+          sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq xvfb xdotool openbox x11-utils imagemagick libgl1-mesa-dri libegl1 mesa-vulkan-drivers >/dev/null 2>&1
           mkdir -p run shots; printf 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nrenderDistance:4\nsimulationDistance:5\nmaxFps:30\npauseOnLostFocus:false\nsoundCategory_master:0.0\nlang:de_de\nnarrator:0\n' > run/options.txt
-          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :99 -screen 0 960x540x24 & sleep 2
+          export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1; Xvfb :99 -screen 0 960x540x24 +extension GLX +render -noreset & sleep 2; openbox & sleep 1
           gradle runClient $A --no-daemon --args="--username EmreTest --width 960 --height 540" > game.txt 2>&1 &
           for i in $(seq 1 100); do grep -qE "Created: .*(blocks|gui).*atlas|Sound engine started|OpenAL" game.txt && break; sleep 3; done; sleep 25
           shot() { import -window root shots/$MC-$1.png; }
           click() { xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; sleep ${3:-2}; }
           key() { xdotool key $1; sleep ${2:-2}; }
+          xwininfo -root -tree | sed 's/^/@@W /' | head -20
+          W=$(xdotool search --name "Minecraft" | tail -1); echo "@@W id $W"; xdotool windowactivate --sync $W; xdotool windowmove $W 0 0; xdotool windowsize $W 960 540; sleep 3
+          xdotool key F2; sleep 2; ls run/screenshots | sed 's/^/@@W /'; cp run/screenshots/*.png shots/$MC-0-f2.png
           shot 1-titel
           click 480 258 6; shot 2-welt
           click 325 516 45; shot 3-spiel
