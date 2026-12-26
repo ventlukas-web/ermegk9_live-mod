@@ -42,6 +42,24 @@ public class MenuScreen extends JScreen {
 
     private static boolean searching() { return !query.isBlank(); }
 
+    private record Goal(String name, String words, Runnable open) {}
+
+    /** Fenster und Bereiche, die man ueber die Suche direkt oeffnen kann. */
+    private List<Goal> goals() {
+        List<Goal> l = new ArrayList<>(List.of(
+            new Goal("HUD-Editor", "verschieben position anzeigen", () -> Screens.open(HudEditorScreen::new)),
+            new Goal("Tasten", "keybind steuerung belegung", () -> Screens.open(KeysScreen::new)),
+            new Goal("Anleitung", "hilfe tutorial erklärung", () -> Screens.open(TutorialScreen::new)),
+            new Goal("Rechner", "taschenrechner rechnen", () -> Screens.open(CalculatorScreen::new)),
+            new Goal("Notizen", "notes merken", () -> Screens.open(NotesScreen::new)),
+            new Goal("Timer & Stoppuhr", "zeit wecker", () -> Screens.open(TimerScreen::new))));
+        for (Category c : Category.values()) l.add(new Goal("Bereich " + c.label, c == Category.THEMES ? "farben design ecken rund deckkraft durchsichtig" : "",
+            () -> { cat = c; query = ""; sel = null; cardPage = 0; setPage = 0; clearAndInit(); }));
+        String q = query.toLowerCase().trim();
+        l.removeIf(g -> !(g.name() + " " + g.words()).toLowerCase().contains(q));
+        return l;
+    }
+
     private static boolean matches(Feature f) {
         for (String w : query.toLowerCase().trim().split("\\s+")) {
             boolean hit = (f.name + " " + f.desc + " " + f.category.label).toLowerCase().contains(w);
@@ -107,6 +125,13 @@ public class MenuScreen extends JScreen {
             int qw = (gridW - 8) / 3;
             for (int i = 0; i < 3; i++) button(ql[i], qa[i], gridX + i * (qw + 4), top + 4, qw, 18, ACCENT);
             qTop = 24;
+        }
+
+        if (searching()) {
+            List<Goal> gs = goals();
+            int n = Math.min(3, gs.size()), qw = (gridW - 4 * Math.max(0, n - 1)) / Math.max(1, n);
+            for (int i = 0; i < n; i++) button(gs.get(i).name(), gs.get(i).open(), gridX + i * (qw + 4), top + 4, qw, 18, ACCENT);
+            if (n > 0) qTop = 24;
         }
 
         // Feature-Karten
@@ -221,7 +246,7 @@ public class MenuScreen extends JScreen {
             k.save();
         }, x + 6, y + 44, w, 18, () -> "custom".equals(EmreConfig.get().theme) ? ACCENT : PLAIN);
         // Ecken fuer das ganze Design
-        int[] radii = {0, 2, 4, 6, 8};
+        int[] radii = {0, 4, 7, 10, 14};
         String[] names = {"Eckig", "Leicht rund", "Rund", "Runder", "Sehr rund"};
         button(() -> {
             int r = EmreConfig.get().radius, k = 0;
@@ -251,7 +276,6 @@ public class MenuScreen extends JScreen {
         int a = EmreConfig.get().menuOpacity * 255 / 100;
         Gfx.round(ctx, ox + 6, oy + 6, pw - 12, ph - 12, 0, Gfx.alpha(Gfx.BG, a));
         Gfx.sideBar(ctx, ox + 6, oy + 6, ph - 12, Gfx.ACC1, Gfx.ACC2);
-        Gfx.glass(a);
     }
 
     @Override protected int dim() { return 0; }

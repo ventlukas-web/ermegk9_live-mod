@@ -49,7 +49,13 @@ public final class Gfx {
 
     /** Eckenradius aus den Design-Einstellungen (0 = eckig). */
     public static int R() {
-        try { return Math.max(0, Math.min(12, EmreConfig.get().radius)); } catch (Throwable t) { return 4; }
+        try { return Math.max(0, Math.min(16, EmreConfig.get().radius)); } catch (Throwable t) { return 4; }
+    }
+
+    /** Ab hier in halben Pixeln zeichnen: Rundungen werden doppelt so fein. Danach popMatrix(). */
+    private static void half(DrawContext c) {
+        c.getMatrices().pushMatrix();
+        c.getMatrices().scale(0.5f, 0.5f);
     }
 
     private static int clampR(int r, int w, int h) { return Math.max(0, Math.min(r, Math.min(w, h) / 2)); }
@@ -73,13 +79,7 @@ public final class Gfx {
 
     /** Rechteck mit kleinem Radius, ohne Ueberlappung (gleichmaessige Transparenz). */
     public static void round(DrawContext c, int x, int y, int w, int h, int r, int col) {
-        r = clampR(R(), w, h);   // Radius kommt immer aus der Einstellung "Ecken"
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            c.fill(x + in, y + i, x + w - in, y + i + 1, col);
-            c.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, col);
-        }
-        c.fill(x, y + r, x + w, y + h - r, col);
+        roundFixed(c, x, y, w, h, clampR(R(), w, h), col);   // Radius kommt aus der Einstellung "Ecken"
     }
 
     /** Waagrechter Verlauf (Spalte fuer Spalte). */
@@ -98,60 +98,53 @@ public final class Gfx {
 
     /** Rahmen, folgt dem eingestellten Eckenradius. */
     public static void outline(DrawContext c, int x, int y, int w, int h, int col) {
-        int r = clampR(R(), w, h);
-        if (r <= 1) {
-            c.fill(x, y, x + w, y + 1, col);
-            c.fill(x, y + h - 1, x + w, y + h, col);
-            c.fill(x, y + 1, x + 1, y + h - 1, col);
-            c.fill(x + w - 1, y + 1, x + w, y + h - 1, col);
-            return;
-        }
-        c.fill(x + r, y, x + w - r, y + 1, col);
-        c.fill(x + r, y + h - 1, x + w - r, y + h, col);
-        c.fill(x, y + r, x + 1, y + h - r, col);
-        c.fill(x + w - 1, y + r, x + w, y + h - r, col);
+        half(c);
+        int X = x * 2, Y = y * 2, W = w * 2, H = h * 2, r = clampR(R(), w, h) * 2;
+        c.fill(X + r, Y, X + W - r, Y + 1, col);
+        c.fill(X + r, Y + H - 1, X + W - r, Y + H, col);
+        c.fill(X, Y + r, X + 1, Y + H - r, col);
+        c.fill(X + W - 1, Y + r, X + W, Y + H - r, col);
         for (int i = 0; i < r; i++) {
-            int in = inset(r, i), next = i + 1 < r ? inset(r, i + 1) : 0;
-            int a = Math.min(in, next), b = Math.max(in, next) + 1;
-            c.fill(x + a, y + i, x + b, y + i + 1, col);
-            c.fill(x + w - b, y + i, x + w - a, y + i + 1, col);
-            c.fill(x + a, y + h - 1 - i, x + b, y + h - i, col);
-            c.fill(x + w - b, y + h - 1 - i, x + w - a, y + h - i, col);
+            int a = inset(r, i), b = Math.max(a + 1, i == 0 ? r : inset(r, i - 1));
+            c.fill(X + a, Y + i, X + b, Y + i + 1, col);
+            c.fill(X + W - b, Y + i, X + W - a, Y + i + 1, col);
+            c.fill(X + a, Y + H - 1 - i, X + b, Y + H - i, col);
+            c.fill(X + W - b, Y + H - 1 - i, X + W - a, Y + H - i, col);
         }
+        c.getMatrices().popMatrix();
     }
 
     /** Waagrechter Verlauf mit abgerundeten Ecken (z. B. Akzent-Knoepfe). */
     public static void roundGrad(DrawContext c, int x, int y, int w, int h, int left, int right) {
-        int r = clampR(R(), w, h);
-        if (r == 0) { hgrad(c, x, y, x + w, y + h, left, right); return; }
-        hgrad(c, x, y + r, x + w, y + h - r, left, right);
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            float f0 = in / (float) Math.max(1, w - 1), f1 = (w - in) / (float) Math.max(1, w - 1);
-            int l = lerp(left, right, f0), rr = lerp(left, right, f1);
-            hgrad(c, x + in, y + i, x + w - in, y + i + 1, l, rr);
-            hgrad(c, x + in, y + h - 1 - i, x + w - in, y + h - i, l, rr);
-        }
+        roundGradFixed(c, x, y, w, h, clampR(R(), w, h), left, right);
     }
 
     private static void roundFixed(DrawContext c, int x, int y, int w, int h, int r, int col) {
         r = clampR(r, w, h);
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            c.fill(x + in, y + i, x + w - in, y + i + 1, col);
-            c.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, col);
+        if (h > 2 * r) c.fill(x, y + r, x + w, y + h - r, col);
+        if (r == 0) return;
+        half(c);
+        int X = x * 2, Y = y * 2, W = w * 2, H = h * 2, R = r * 2;
+        for (int i = 0; i < R; i++) {
+            int in = inset(R, i);
+            c.fill(X + in, Y + i, X + W - in, Y + i + 1, col);
+            c.fill(X + in, Y + H - 1 - i, X + W - in, Y + H - i, col);
         }
-        c.fill(x, y + r, x + w, y + h - r, col);
+        c.getMatrices().popMatrix();
     }
 
     private static void roundGradFixed(DrawContext c, int x, int y, int w, int h, int r, int left, int right) {
         r = clampR(r, w, h);
-        hgrad(c, x, y + r, x + w, y + h - r, left, right);
-        for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            hgrad(c, x + in, y + i, x + w - in, y + i + 1, lerp(left, right, in / (float) w), lerp(left, right, (w - in) / (float) w));
-            hgrad(c, x + in, y + h - 1 - i, x + w - in, y + h - i, lerp(left, right, in / (float) w), lerp(left, right, (w - in) / (float) w));
+        half(c);
+        int X = x * 2, Y = y * 2, W = w * 2, H = h * 2, R = r * 2, mid = Math.max(1, (W - 2 * R) / 40);
+        for (int i = 0; i < W; ) {                       // Spalten: am Rand fein, in der Mitte breit
+            int edge = Math.min(i, W - 1 - i);
+            int step = edge < R || W - i <= R ? 1 : Math.max(1, Math.min(mid, W - R - i));
+            int in = edge < R ? inset(R, edge) : 0;
+            c.fill(X + i, Y + in, X + i + step, Y + H - in, lerp(left, right, i / (float) Math.max(1, W - 1)));
+            i += step;
         }
+        c.getMatrices().popMatrix();
     }
 
     /** Gefuellte Flaeche + Rahmen, beides mit dem eingestellten Radius. */
@@ -162,8 +155,8 @@ public final class Gfx {
 
     /** Senkrechte Akzent-Leiste links, beginnt/endet unterhalb der Rundung. */
     public static void sideBar(DrawContext c, int x, int y, int h, int top, int bottom) {
-        int r = clampR(R(), 4, h);
-        int pad = Math.max(1, r);
+        int pad = Math.max(1, clampR(R(), h, h));
+        if (h - 2 * pad < 4) pad = Math.max(1, h / 2 - 3);
         c.fillGradient(x, y + pad, x + 2, y + h - pad, top, bottom);
     }
 

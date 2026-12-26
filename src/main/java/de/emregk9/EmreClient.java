@@ -129,6 +129,7 @@ public class EmreClient implements ClientModInitializer {
             if (EmreConfig.get().enabled && !hidden && TwitchHud.visibleRecently())
                 Layout.occupied().add(new float[]{TwitchHud.bx, TwitchHud.by, TwitchHud.bw, TwitchHud.bh});
             Features.renderHud(ctx, mc, false);
+            de.emregk9.streaming.Wheel.render(ctx, mc);
             Notify.render(ctx, mc);
         });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((m, overlay) -> { if (!overlay) Layout.chatActivity(); });

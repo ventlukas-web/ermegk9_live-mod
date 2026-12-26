@@ -45,7 +45,9 @@ public class EmreConfig {
 
 
     /** Eckenradius fuer das ganze Design: 0 = eckig ... 8 = sehr rund. */
-    public int radius = 6;
+    public int radius = 10;
+    /** Stand der Einstellungen, damit neue Standardwerte einmalig uebernommen werden. */
+    public int version = 0;
     /** Deckkraft des Menues in Prozent. */
     public int menuOpacity = 55;
 
@@ -77,6 +79,7 @@ public class EmreConfig {
         if (customAcc1 == null) customAcc1 = "#FFCF5C";
         if (customAcc2 == null) customAcc2 = "#FFB8DE";
         channel = normalizeChannel(channel);
+        if (version < 2) { version = 2; radius = 10; menuOpacity = 55; }
         menuOpacity = Math.max(20, Math.min(100, menuOpacity));
         width = Math.max(140, Math.min(400, width));
         scale = Math.max(0.5f, Math.min(2.0f, scale));

@@ -74,12 +74,13 @@ public abstract class JScreen extends Screen {
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Gfx.apply();
         if (dim() != 0) ctx.fill(0, 0, width, height, dim()); // kein Blur
+        Gfx.glass(de.emregk9.EmreConfig.get().menuOpacity * 255 / 100);
         background(ctx, mouseX, mouseY);
         for (TextFieldWidget f : fields) if (f.isVisible()) fieldBox(ctx, f);
     }
 
     /** Abdunklung hinter dem Fenster (ARGB), 0 = keine. */
-    protected int dim() { return 0x66000000; }
+    protected int dim() { return 0x30000000; }
 
     /** Panels usw. hinter den Widgets. */
     protected void background(DrawContext ctx, int mx, int my) {}
@@ -114,7 +115,7 @@ public abstract class JScreen extends Screen {
 
     /** Grosses Panel mit Verlaufs-Leiste. */
     protected static void panel(DrawContext ctx, int x, int y, int w, int h) {
-        Gfx.round(ctx, x, y, w, h, 0, 0xFF000000 | Gfx.BG);
+        Gfx.round(ctx, x, y, w, h, 0, Gfx.alpha(Gfx.BG, de.emregk9.EmreConfig.get().menuOpacity * 255 / 100));
         Gfx.sideBar(ctx, x, y, h, Gfx.ACC1, Gfx.ACC2);
     }
 

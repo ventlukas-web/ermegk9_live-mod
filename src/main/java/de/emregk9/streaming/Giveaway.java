@@ -54,11 +54,17 @@ public class Giveaway extends HudFeature {
         });
         action("Jetzt ziehen", this::draw);
         action("Neu ziehen", this::reroll);
+        action("Glücksrad testen", () -> {
+            if (Wheel.busy() || active) return;
+            List<String> demo = List.of("Anna", "Ben", "Clara", "David", "Ela", "Finn", "Greta", "Hugo");
+            Wheel.spin(demo, demo.get(rnd.nextInt(demo.size())), "Test", rnd, () -> {});
+        });
         action("Abbrechen", this::cancel);
         bool("chat", "Teilnahme im Spiel-Chat", true);
         bool("msg", "Teilnahme per /msg", true);
         bool("twitch", "Teilnahme im Twitch-Chat", true);
         bool("announce", "Ansagen im Chat", true);
+        bool("wheel", "Glücksrad beim Ziehen", true);
     }
 
     public static Giveaway get() { return self; }
@@ -106,7 +112,7 @@ public class Giveaway extends HudFeature {
     }
 
     public String start(int sec, String prize) {
-        if (active) return "Es läuft schon ein Giveaway.";
+        if (active || Wheel.busy()) return "Es läuft schon ein Giveaway.";
         if (sec < 10) return "Dauer ungültig (mindestens 10 s, z. B. 5m).";
         if (prize == null || prize.isBlank()) return "Gewinn fehlt.";
         this.prize = prize.trim();
@@ -133,13 +139,30 @@ public class Giveaway extends HudFeature {
     private static String shown(String n) { return n.startsWith("twitch:") ? n.substring(7) + " (Twitch)" : n; }
 
     public void draw() {
+        if (Wheel.busy()) { Chat.info("Das Rad dreht sich noch."); return; }
         if (!active && winners.isEmpty()) { Chat.info("Kein Giveaway aktiv."); return; }
         active = false;
         winners.clear();
         List<String> pool = new ArrayList<>(entrants);
         if (pool.isEmpty()) { say("Giveaway beendet: " + prize + " – keine Teilnehmer."); return; }
         int n = Math.min(i("winners", 1), pool.size());
-        for (int k = 0; k < n; k++) winners.add(pool.remove(rnd.nextInt(pool.size())));
+        for (int k = 0; k < n; k++) {
+            List<String> on = shownAll(pool);
+            String w = pool.remove(rnd.nextInt(pool.size()));
+            winners.add(w);
+            boolean last = k == n - 1;
+            if (b("wheel", true)) Wheel.spin(on, shown(w), prize, rnd, last ? this::announceWinners : () -> {});
+        }
+        if (!b("wheel", true)) announceWinners();
+    }
+
+    private static List<String> shownAll(List<String> l) {
+        List<String> o = new ArrayList<>();
+        for (String e : l) o.add(shown(e));
+        return o;
+    }
+
+    private void announceWinners() {
         List<String> names = new ArrayList<>();
         for (String w : winners) names.add(shown(w));
         say("GEWINNER " + prize + ": " + String.join(", ", names) + "! (" + entrants.size() + " Teilnehmer)");
@@ -147,14 +170,18 @@ public class Giveaway extends HudFeature {
     }
 
     public void reroll() {
+        if (Wheel.busy()) { Chat.info("Das Rad dreht sich noch."); return; }
         if (winners.isEmpty()) { Chat.info("Noch keine Gewinner gezogen."); return; }
         List<String> pool = new ArrayList<>(entrants);
         pool.removeAll(winners);
         if (pool.isEmpty()) { Chat.info("Keine weiteren Teilnehmer zum Neu-Ziehen."); return; }
         String w = pool.get(rnd.nextInt(pool.size()));
         winners.add(w);
-        say("Neu gezogen für " + prize + ": " + shown(w) + "!");
-        Notify.push("Neu gezogen", shown(w), Gfx.LIVE);
+        Runnable done = () -> {
+            say("Neu gezogen für " + prize + ": " + shown(w) + "!");
+            Notify.push("Neu gezogen", shown(w), Gfx.LIVE);
+        };
+        if (b("wheel", true)) Wheel.spin(shownAll(pool), shown(w), prize, rnd, done); else done.run();
     }
 
     public void cancel() {
@@ -172,6 +199,7 @@ public class Giveaway extends HudFeature {
     @Override
     public void tick(MinecraftClient mc) {
         if (active && System.currentTimeMillis() >= end) draw();
+        Wheel.tick();
     }
 
     // ---------------------------------------------------------------- HUD

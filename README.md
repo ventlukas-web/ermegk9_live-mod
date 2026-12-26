@@ -13,7 +13,7 @@ Am Anfang ist nur der Twitch-Chat eingeschaltet, alle anderen HUDs sind aus.
 | Chat | Twitch-Chat im Spiel, Second Chat, Adblocker, Pay- & TPA-Schutz, Autotext |
 | HUD | Uhr, FPS/Ping, Keystrokes, Modul-Liste, RAM, Kompass, Rüstung, Item-Zähler, PvP-Anzeige, PvP-Items, Totem-Pops, Kampf-Kit, Wegpunkte, Notizen, Scoreboard |
 | Visuals | Fullbright, NoFog, Anti-Leak, Partikel, Jump-Ringe, Regen, Low-HP-Warnung, Zoom, Fadenkreuz, Treffer-Effekte, Partikel ausblenden, Menü-Design |
-| Stream | Auktion, Giveaway, Spenden & Top-Spender, Werbung |
+| Stream | Auktion, Giveaway mit Glücksrad, Spenden & Top-Spender, Werbung |
 | Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse, FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
 | Musik / Server | Spotify, Beitreten-Button |
 
