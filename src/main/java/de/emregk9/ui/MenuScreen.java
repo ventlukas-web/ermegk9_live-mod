@@ -34,6 +34,20 @@ public class MenuScreen extends JScreen {
     private List<Feature> shown = new ArrayList<>();
     private final List<Object[]> setRows = new ArrayList<>();  // {Setting, x, y, w}
     private int perPageCards, sideEnd;
+    /** Suchtext; solange er nicht leer ist, zeigt die Mitte Treffer aus allen Bereichen. */
+    private static String query = "";
+    private boolean typing;
+
+    private static boolean searching() { return !query.isBlank(); }
+
+    private static boolean matches(Feature f) {
+        for (String w : query.toLowerCase().trim().split("\\s+")) {
+            boolean hit = (f.name + " " + f.desc + " " + f.category.label).toLowerCase().contains(w);
+            for (Setting x : f.settings()) if (!hit) hit = x.label.toLowerCase().contains(w);
+            if (!hit) return false;
+        }
+        return true;
+    }
 
     public MenuScreen(Screen parent) { super("EmreGK9", parent); }
 
@@ -62,8 +76,8 @@ public class MenuScreen extends JScreen {
         int avail = (bottom - 66) - y;                       // Platz bis zu den unteren Knoepfen
         int step = Math.max(12, Math.min(21, avail / n)), bh = Math.max(10, step - 3);
         for (Category c : Category.values()) {
-            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; rebuildWidgets(); }, ox + 14, y, sideW - 8, bh,
-                () -> cat == c ? ACCENT : GHOST);
+            button(() -> c.label, () -> { cat = c; query = ""; sel = null; cardPage = 0; setPage = 0; rebuildWidgets(); }, ox + 14, y, sideW - 8, bh,
+                () -> cat == c && !searching() ? ACCENT : GHOST);
             y += step;
         }
         sideEnd = y;
@@ -72,11 +86,20 @@ public class MenuScreen extends JScreen {
         button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), ox + 14, bottom - 30, sideW - 8, 14, PLAIN);
         button("Fertig", this::onClose, ox + 14, bottom - 14, sideW - 8, 14, ACCENT);
 
-        if (cat == Category.THEMES) { buildThemes(); return; }
+        // Suche ganz oben
+        var search = field(right - detW - 10, oy + 7, detW, 18, query, 40, v -> {
+            if (v.equals(query)) return;
+            query = v; sel = null; cardPage = 0; setPage = 0; typing = true;
+            rebuildWidgets();
+        });
+        search.setHint(Component.literal("Suchen …"));
+        if (typing) { typing = false; setFocused(search); }
+
+        if (cat == Category.THEMES && !searching()) { buildThemes(); return; }
 
         // Schnellzugriff im Bereich Tools: die Fenster direkt oeffnen
         int qTop = 0;
-        if (cat == Category.TOOLS) {
+        if (cat == Category.TOOLS && !searching()) {
             String[] ql = {"Rechner", "Notizen", "Timer & Stoppuhr"};
             Runnable[] qa = {() -> Screens.open(CalculatorScreen::new), () -> Screens.open(NotesScreen::new), () -> Screens.open(TimerScreen::new)};
             int qw = (gridW - 8) / 3;
@@ -86,7 +109,11 @@ public class MenuScreen extends JScreen {
 
         // Feature-Karten
         shown = Features.in(cat);
-        if (sel == null || sel.category != cat) sel = shown.isEmpty() ? null : shown.get(0);
+        if (searching()) {
+            shown = new ArrayList<>();
+            for (Feature f : Features.all()) if (matches(f)) shown.add(f);
+        }
+        if (sel == null || !shown.contains(sel)) sel = shown.isEmpty() ? null : shown.get(0);
         int cw = 148, ch = 34, gap = 6;
         int cols = Math.max(1, (gridW + gap) / (cw + gap));
         cw = (gridW - (cols - 1) * gap) / cols;
@@ -248,12 +275,12 @@ public class MenuScreen extends JScreen {
         logo(ctx, ox + 14 + headW, oy + 14);
         drawSkin(ctx);
         String st = TwitchChat.state == TwitchChat.State.CONNECTED ? "LIVE" : null;
-        if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, right - 52, oy + 12, Gfx.LIVE);
+        if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, right - detW - 48, oy + 12, Gfx.LIVE);
         int subX = ox + 14 + headW + logoW() + 8;
-        ctx.text(font, font.plainSubstrByWidth("by emregk9_live · " + cat.label, Math.max(0, right - 64 - subX)), subX, oy + 14, Gfx.MUTED, false);
+        ctx.text(font, font.plainSubstrByWidth((searching() ? "Suche" : cat.label), Math.max(0, right - detW - 54 - subX)), subX, oy + 14, Gfx.MUTED, false);
         Gfx.hgrad(ctx, ox + 14, oy + 25, right - 14, oy + 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
-        if (cat == Category.THEMES) { drawThemes(ctx, mx, my); return; }
+        if (cat == Category.THEMES && !searching()) { drawThemes(ctx, mx, my); return; }
 
         for (int[] c : cards) {
             Feature f = shown.get(c[4]);
@@ -270,7 +297,7 @@ public class MenuScreen extends JScreen {
             if (f.hasToggle()) Gfx.toggle(ctx, c[0] + c[2] - 24, c[1] + (c[3] - 8) / 2, f.isOn());
             else ctx.text(font, "›", c[0] + c[2] - 12, c[1] + 13, Gfx.ACC2, false);
         }
-        if (shown.isEmpty()) ctx.text(font, "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
+        if (shown.isEmpty()) ctx.text(font, searching() ? "Nichts gefunden." : "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
 
         // Einstellungs-Spalte
         int dx = right - detW - 10;

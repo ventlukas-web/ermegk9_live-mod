@@ -9,7 +9,7 @@ public class AdBlocker extends Feature {
     private int hidden;
 
     public AdBlocker() {
-        super("adblock", "Werbeblocker", "Versteckt Chatzeilen mit deinen Wörtern.", Category.CHAT, false);
+        super("adblock", "Adblocker", "Versteckt Chatzeilen mit deinen Wörtern.", Category.CHAT, false);
         text("words", "Verstecken (Komma)", "discord.gg, /is visit, /p visit, kauft bei");
         text("keep", "Nie verstecken (Komma)", "erhalten, received");
         action("Zähler anzeigen", () -> de.emregk9.core.Chat.info(hidden + " Zeilen versteckt."));

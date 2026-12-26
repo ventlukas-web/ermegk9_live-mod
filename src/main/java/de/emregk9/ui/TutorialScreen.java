@@ -43,7 +43,7 @@ public class TutorialScreen extends JScreen {
                 "Unter Visuals findest du Fullbright, eigenes Fadenkreuz und Treffer-Effekte.",
                 "Unter HUD gibt es CPS, Combo, Totem-Pops und das Kampf-Kit."),
                 "Visuals ansehen", menu(Category.VISUALS)),
-            new Step("Chat und Schutz", List.of("Der zweite Chat zeigt nur wichtige Zeilen, der Werbeblocker versteckt den Rest.",
+            new Step("Chat und Schutz", List.of("Der Second Chat zeigt nur wichtige Zeilen, der Adblocker versteckt den Rest.",
                 "Bei großen /pay-Beträgen hält die Mod an. Schick den Befehl dann einfach nochmal ab."),
                 "Chat ansehen", menu(Category.CHAT)),
             new Step("Für den Stream", List.of("Auktion: /auction start 500k 2m Elytra",
