@@ -86,7 +86,7 @@ public class AirParticles extends Feature implements Overlay {
         var pl = mc.player;
         if (pl == null || orbs.isEmpty() || !mc.options.getPerspective().isFirstPerson()) return;
         Gfx.apply();
-        float td = mc.getRenderTickCounter().getTickProgress(true);
+        float td = de.emregk9.C.tickDelta(mc);
         Vec3d eye = pl.getCameraPosVec(td);
         double yaw = Math.toRadians(pl.getYaw(td)), pitch = Math.toRadians(pl.getPitch(td));
         // Kamera-Achsen (Minecraft: Yaw 0 = Sueden)

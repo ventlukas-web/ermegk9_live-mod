@@ -45,8 +45,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -124,13 +122,13 @@ public class EmreClient implements ClientModInitializer {
         TwitchChat.start();
 
         // HUD in fester Reihenfolge: Platz verteilen -> Twitch-Chat -> Features -> Hinweise (nichts ueberdeckt sich)
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "hud"), (ctx, tick) -> {
+        C.hud(Identifier.of(ID, "hud"), ctx -> {
             MinecraftClient mc = MinecraftClient.getInstance();
             Profiler.frame();
             if (mc.options.hudHidden || mc.currentScreen instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
             Layout.begin(ctx, mc, false);
             if (light()) { de.emregk9.streaming.Wheel.render(ctx, mc); return; }
-            TwitchHud.render(ctx, tick);
+            TwitchHud.render(ctx);
             if (EmreConfig.get().enabled && !hidden && TwitchHud.visibleRecently())
                 Layout.occupied().add(new float[]{TwitchHud.bx, TwitchHud.by, TwitchHud.bw, TwitchHud.bh});
             Features.renderHud(ctx, mc, false);
@@ -140,14 +138,14 @@ public class EmreClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((m, overlay) -> { if (!overlay) Layout.chatActivity(); });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((m, sm, snd, pr, ts) -> Layout.chatActivity());
         // Eigenes Scoreboard ersetzt das Vanilla-Scoreboard, wenn eingeschaltet
-        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, orig -> (ctx, tick) -> {
+        C.scoreboard((ctx, orig) -> {
             ScoreboardHud sb = Features.get(ScoreboardHud.class);
             MinecraftClient mc = MinecraftClient.getInstance();
             if (sb != null && sb.isOn() && !light()) { if (!(mc.currentScreen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
-            else orig.render(ctx, tick);
+            else orig.run();
         });
 
-        KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(ID, "main"));
+        var cat = C.category();
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, cat));
         chatKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, cat));
         hudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
@@ -157,7 +155,7 @@ public class EmreClient implements ClientModInitializer {
         notesKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.notes", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
         timerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.timer", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
 
-        cmdKeys.bind(cat);
+        cmdKeys.bind();
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
 
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {

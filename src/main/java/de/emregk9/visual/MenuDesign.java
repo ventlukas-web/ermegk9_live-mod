@@ -123,7 +123,7 @@ public class MenuDesign extends Feature {
         String name = "EMREGK9";
         int tw = tr.getWidth(Text.literal(name).styled(s -> s.withBold(true)));
         float sc = Math.max(2f, Math.min(6f, w * 0.55f / tw));
-        var m = ctx.getMatrices();
+        var m = de.emregk9.C.pose(ctx);
         m.pushMatrix();
         m.translate(w / 2f, h / 2f - 18);
         m.scale(sc, sc);

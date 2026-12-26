@@ -67,8 +67,8 @@ public final class Gfx {
 
     /** Ab hier in halben Pixeln zeichnen: Rundungen werden doppelt so fein. Danach popMatrix(). */
     private static void half(DrawContext c) {
-        c.getMatrices().pushMatrix();
-        c.getMatrices().scale(0.5f, 0.5f);
+        C.pose(c).pushMatrix();
+        C.pose(c).scale(0.5f, 0.5f);
     }
 
     private static int clampR(int r, int w, int h) { return Math.max(0, Math.min(r, Math.min(w, h) / 2)); }
@@ -124,7 +124,7 @@ public final class Gfx {
             c.fill(X + a, Y + H - 1 - i, X + b, Y + H - i, col);
             c.fill(X + W - b, Y + H - 1 - i, X + W - a, Y + H - i, col);
         }
-        c.getMatrices().popMatrix();
+        C.pose(c).popMatrix();
     }
 
     /** Waagrechter Verlauf mit abgerundeten Ecken (z. B. Akzent-Knoepfe). */
@@ -143,7 +143,7 @@ public final class Gfx {
             c.fill(X + in, Y + i, X + W - in, Y + i + 1, col);
             c.fill(X + in, Y + H - 1 - i, X + W - in, Y + H - i, col);
         }
-        c.getMatrices().popMatrix();
+        C.pose(c).popMatrix();
     }
 
     private static void roundGradFixed(DrawContext c, int x, int y, int w, int h, int r, int left, int right) {
@@ -157,7 +157,7 @@ public final class Gfx {
             c.fill(X + i, Y + in, X + i + step, Y + H - in, lerp(left, right, i / (float) Math.max(1, W - 1)));
             i += step;
         }
-        c.getMatrices().popMatrix();
+        C.pose(c).popMatrix();
     }
 
     /** Gefuellte Flaeche + Rahmen, beides mit dem eingestellten Radius. */
@@ -189,10 +189,10 @@ public final class Gfx {
             }
             return l.stream().mapToInt(Integer::intValue).toArray();
         });
-        c.getMatrices().pushMatrix();
-        c.getMatrices().translate(cx, cy);
+        C.pose(c).pushMatrix();
+        C.pose(c).translate(cx, cy);
         for (int i = 0; i < runs.length; i += 5) c.fill(runs[i], runs[i + 1], runs[i + 2], runs[i + 3], alpha(col, runs[i + 4]));
-        c.getMatrices().popMatrix();
+        C.pose(c).popMatrix();
     }
 
     /** Eckiger Schalter im Sunset-Look (16 x 8). */

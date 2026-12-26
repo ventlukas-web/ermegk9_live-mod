@@ -1,9 +1,0 @@
-net.minecraft.client.gui.DrawContext
-net.minecraft.client.option.KeyBinding
-net.minecraft.client.render.fog.FogRenderer
-net.minecraft.client.render.FogRenderer
-net.minecraft.client.render.BackgroundRenderer
-net.minecraft.client.render.Fog
-net.minecraft.client.texture.NativeImageBackedTexture
-net.minecraft.client.network.PlayerListEntry
-net.minecraft.client.gui.screen.Screen

@@ -84,9 +84,9 @@ public final class Wheel {
         ctx.drawTextWithShadow(tr, head, cx - tr.getWidth(head) / 2, cy - r - 23, Gfx.ACC1);
 
         // Rad zeilenweise in halben Pixeln, gleiche Farben zusammengefasst
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().translate(cx, cy);
-        ctx.getMatrices().scale(0.5f, 0.5f);
+        de.emregk9.C.pose(ctx).pushMatrix();
+        de.emregk9.C.pose(ctx).translate(cx, cy);
+        de.emregk9.C.pose(ctx).scale(0.5f, 0.5f);
         int rr = r * 2;
         for (int y = -rr; y < rr; y += 2) {
             int half = (int) Math.sqrt(Math.max(0, (double) rr * rr - (y + 1.0) * (y + 1.0)));
@@ -107,20 +107,20 @@ public final class Wheel {
             }
             if (last != 0) ctx.fill(from, y, half + 1, y + 2, last);
         }
-        ctx.getMatrices().popMatrix();
+        de.emregk9.C.pose(ctx).popMatrix();
 
         float ts = n > 16 ? 0.6f : n > 10 ? 0.75f : 0.9f;
         int max = (int) ((r - 24) / ts);
         for (int i = 0; i < n; i++) {
             String name = sp.names().get(i);
             if (tr.getWidth(name) > max) name = tr.trimToWidth(name, max - 6) + "…";
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate(cx, cy);
-            ctx.getMatrices().rotate((float) (theta + (i + 0.5) * seg));
-            ctx.getMatrices().translate(18, 0);
-            ctx.getMatrices().scale(ts, ts);
+            de.emregk9.C.pose(ctx).pushMatrix();
+            de.emregk9.C.pose(ctx).translate(cx, cy);
+            de.emregk9.C.pose(ctx).rotate((float) (theta + (i + 0.5) * seg));
+            de.emregk9.C.pose(ctx).translate(18, 0);
+            de.emregk9.C.pose(ctx).scale(ts, ts);
             ctx.drawTextWithShadow(tr, name, 0, -4, 0xFFFFFFFF);
-            ctx.getMatrices().popMatrix();
+            de.emregk9.C.pose(ctx).popMatrix();
         }
         Gfx.box(ctx, cx - 10, cy - 10, 20, 20, 0xFF000000 | Gfx.BG, Gfx.TEXT);
         de.emregk9.SkinView.head(ctx, cx - 6, cy - 6, 12);

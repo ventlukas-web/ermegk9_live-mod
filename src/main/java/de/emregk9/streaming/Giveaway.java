@@ -78,7 +78,7 @@ public class Giveaway extends HudFeature {
         ClientReceiveMessageEvents.CHAT.register((msg, signed, sender, params, ts) -> {
             if (!active || !b("chat", true) || sender == null) return;
             String text = msg.getString().toLowerCase(Locale.ROOT);
-            if (!kw().isEmpty() && text.contains(kw())) MinecraftClient.getInstance().execute(() -> enter(sender.name(), "Chat"));
+            if (!kw().isEmpty() && text.contains(kw())) MinecraftClient.getInstance().execute(() -> enter(de.emregk9.C.name(sender), "Chat"));
         });
         ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
             if (overlay || !active) return;

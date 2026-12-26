@@ -20,7 +20,8 @@ public class CommandKeys extends Feature {
     }
 
     /** Wird mit der Tasten-Kategorie aus EmreClient aufgerufen. */
-    public void bind(KeyBinding.Category cat) {
+    public void bind() {
+        var cat = de.emregk9.C.category();
         for (int k = 0; k < N; k++) keys[k] = KeyBindingHelper.registerKeyBinding(
             new KeyBinding("key.emregk9.cmd" + (k + 1), InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
     }

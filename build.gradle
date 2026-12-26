@@ -33,3 +33,14 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+if (project.hasProperty('selftest')) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "emregk9-test"
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = false
+        }
+    }
+}
