@@ -17,7 +17,7 @@ import java.util.Map;
 /** Lag-Analyse: Bildrate, Ruckler, Zeit pro Feature, RAM, Entities – mit konkreten Tipps. Ausgabe im Chat (/emre lag). */
 public class LagAnalysis extends Feature {
     public LagAnalysis() {
-        super("lag", "Lag-Analyse", "Findet heraus, was ruckelt. /emre lag", Category.TOOLS, true);
+        super("lag", "Lag-Analyse", "Durchsucht alle Mods nach dem Verursacher. /laganalyse", Category.TOOLS, true);
         action("Analyse jetzt", LagAnalysis::report);
         action("Messung neu starten", () -> { Profiler.reset(); Chat.info("Lag-Messung neu gestartet."); });
     }
@@ -72,5 +72,6 @@ public class LagAnalysis extends Feature {
     public static void report() {
         Chat.info(Text.literal("Lag-Analyse").styled(s -> s.withBold(true).withColor(Gfx.ACC2 & 0xFFFFFF)));
         for (String l : analyze()) Chat.info(l);
+        LagScan.start();
     }
 }

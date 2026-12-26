@@ -54,6 +54,8 @@ final class Commands {
             .then(literal("aus").executes(c -> { EmreConfig k = EmreConfig.get(); k.enabled = false; k.save(); return ok("Twitch-Chat aus."); }))
             .then(literal("leeren").executes(c -> { TwitchChat.clear(); return ok("Twitch-Chat geleert."); })));
 
+        for (String l : new String[]{"laganalyse", "lag-analyse"}) d.register(literal(l).executes(c -> { LagAnalysis.report(); return 1; }));
+
         // Auktion (auch als /auktion und /action)
         for (String root : new String[]{"auction", "auktion", "action"}) {
             d.register(literal(root)

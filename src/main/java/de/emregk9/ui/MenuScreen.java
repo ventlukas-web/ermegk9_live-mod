@@ -55,6 +55,8 @@ public class MenuScreen extends JScreen {
             new Goal("Timer & Stoppuhr", "zeit wecker", () -> Screens.open(TimerScreen::new))));
         for (Category c : Category.values()) l.add(new Goal("Bereich " + c.label, c == Category.THEMES ? "farben design ecken rund deckkraft durchsichtig" : "",
             () -> { cat = c; query = ""; sel = null; cardPage = 0; setPage = 0; clearAndInit(); }));
+        for (CommandList.Cmd x : CommandList.find(query)) l.add(new Goal(x.text(), x.desc(),
+            () -> { pick(x); cat = Category.COMMANDS; query = ""; sel = null; cardPage = CommandList.ALL.indexOf(x) / Math.max(1, cmdsPerPage()); clearAndInit(); }));
         String q = query.toLowerCase().trim();
         l.removeIf(g -> !(g.name() + " " + g.words()).toLowerCase().contains(q));
         return l;
@@ -116,6 +118,7 @@ public class MenuScreen extends JScreen {
         if (typing) { typing = false; setFocused(search); }
 
         if (cat == Category.THEMES && !searching()) { buildThemes(); return; }
+        if (cat == Category.COMMANDS && !searching()) { buildCommands(); return; }
 
         // Schnellzugriff im Bereich Tools: die Fenster direkt oeffnen
         int qTop = 0;
@@ -213,6 +216,62 @@ public class MenuScreen extends JScreen {
         }
     }
 
+    // ---------------------------------------------------------------- Commands
+
+    private static CommandList.Cmd cmd = CommandList.ALL.get(0);
+    private static String cmdText = CommandList.ALL.get(0).text();
+
+    private static void pick(CommandList.Cmd c) { cmd = c; cmdText = c.text(); }
+
+    private int cmdCols() { return gridW >= 280 ? 2 : 1; }
+    private int cmdsPerPage() { return cmdCols() * Math.max(1, (bottom - top - 26) / 28); }
+
+    private void buildCommands() {
+        int cols = cmdCols(), per = cmdsPerPage(), cw = (gridW - (cols - 1) * 6) / cols;
+        List<CommandList.Cmd> all = CommandList.ALL;
+        int pages = (all.size() + per - 1) / per;
+        cardPage = Math.max(0, Math.min(cardPage, pages - 1));
+        for (int slot = 0; slot < per; slot++) {
+            int k = cardPage * per + slot;
+            if (k >= all.size()) break;
+            CommandList.Cmd c = all.get(k);
+            int cx = gridX + (slot % cols) * (cw + 6), cy = top + 4 + (slot / cols) * 28;
+            cards.add(new int[]{cx, cy, cw, 25, k});
+            button(() -> "", () -> { pick(c); clearAndInit(); }, cx, cy, cw, 25, () -> GHOST).setMessage(Text.literal(c.text()));
+        }
+        button("◀", () -> { cardPage = Math.max(0, cardPage - 1); clearAndInit(); }, gridX, bottom - 20, 24, 16, PLAIN);
+        button("▶", () -> { cardPage++; clearAndInit(); }, gridX + 28, bottom - 20, 24, 16, PLAIN);
+        final int pg = cardPage + 1;
+        button(() -> pg + "/" + pages, () -> {}, gridX + 56, bottom - 20, 34, 16, () -> GHOST);
+        int x = right - detW - 4, w = detW - 12;
+        field(x, top + 54, w, 18, cmdText, 200, v -> cmdText = v);
+        button("Ausführen", this::runCommand, x, top + 78, w, 18, ACCENT);
+        button("Zurücksetzen", () -> { pick(cmd); clearAndInit(); }, x, top + 100, w, 18, PLAIN);
+    }
+
+    private void runCommand() {
+        String t = cmdText.trim();
+        if (t.startsWith("/")) t = t.substring(1);
+        if (t.isEmpty()) return;
+        Store.saveNow();
+        net.minecraft.client.MinecraftClient.getInstance().setScreen(null);
+        de.emregk9.core.Chat.command(t);
+    }
+
+    private void drawCommands(DrawContext ctx, int mx, int my) {
+        for (int[] c : cards) {
+            CommandList.Cmd x = CommandList.ALL.get(c[4]);
+            boolean hover = mx >= c[0] && mx < c[0] + c[2] && my >= c[1] && my < c[1] + c[3];
+            Gfx.box(ctx, c[0], c[1], c[2], c[3], hover ? Gfx.TILE_HOVER : Gfx.TILE, x == cmd ? Gfx.ACC1 : Gfx.LINE);
+            ctx.drawText(textRenderer, textRenderer.trimToWidth(x.text(), c[2] - 14), c[0] + 8, c[1] + 4, Gfx.ACC1, false);
+            ctx.drawText(textRenderer, textRenderer.trimToWidth(x.desc(), c[2] - 14), c[0] + 8, c[1] + 14, Gfx.MUTED, false);
+        }
+        int dx = right - detW - 2;
+        ctx.drawText(textRenderer, Text.literal("Command").styled(st -> st.withBold(true)), dx, top + 8, Gfx.ACC1, false);
+        ctx.drawText(textRenderer, textRenderer.trimToWidth(cmd.desc(), detW - 14), dx, top + 22, Gfx.TEXT, false);
+        ctx.drawText(textRenderer, cmd.edit() ? "Werte hier anpassen:" : "Klick auf Ausführen:", dx, top + 40, Gfx.MUTED, false);
+    }
+
     private void buildThemes() {
         int cw = 140, ch = 30, gap = 6;
         int cols = Math.max(1, (gridW + gap) / (cw + gap));
@@ -307,6 +366,7 @@ public class MenuScreen extends JScreen {
         Gfx.hgrad(ctx, ox + 14, oy + 25, right - 14, oy + 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
         if (cat == Category.THEMES && !searching()) { drawThemes(ctx, mx, my); return; }
+        if (cat == Category.COMMANDS && !searching()) { drawCommands(ctx, mx, my); return; }
 
         for (int[] c : cards) {
             Feature f = shown.get(c[4]);

@@ -14,7 +14,9 @@ Am Anfang ist nur der Twitch-Chat eingeschaltet, alle anderen HUDs sind aus.
 | HUD | Uhr, FPS/Ping, Keystrokes, Modul-Liste, RAM, Kompass, Rüstung, Item-Zähler, PvP-Anzeige, PvP-Items, Totem-Pops, Kampf-Kit, Wegpunkte, Notizen, Scoreboard |
 | Visuals | Fullbright, NoFog, Anti-Leak, Partikel, Jump-Ringe, Regen, Low-HP-Warnung, Zoom, Fadenkreuz, Treffer-Effekte, Partikel ausblenden, Menü-Design |
 | Stream | Auktion, Giveaway mit Glücksrad, Spenden & Top-Spender, Werbung |
-| Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse, FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
+| Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse über alle Mods (`/laganalyse`), FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
+| Commands | Alle Befehle ansehen, anpassen und ausführen |
+| Themes | 30 Farbschemas und eigene Farben |
 | Musik / Server | Spotify, Beitreten-Button |
 
 Installieren: Fabric Loader und Fabric API für 1.21.11, dann die Jar nach `%appdata%\.minecraft\mods` legen.

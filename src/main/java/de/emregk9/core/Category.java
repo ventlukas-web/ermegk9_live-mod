@@ -9,6 +9,7 @@ public enum Category {
     TOOLS("Tools"),
     MUSIC("Musik"),
     SERVER("Server"),
+    COMMANDS("Commands"),
     THEMES("Themes");
 
     public final String label;

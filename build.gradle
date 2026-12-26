@@ -3,7 +3,7 @@ plugins {
 }
 
 base { archivesName = 'emregk9' }
-version = '1.3.0'
+version = '1.4.0'
 group = 'de.emregk9'
 
 repositories { mavenCentral() }
