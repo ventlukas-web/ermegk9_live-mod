@@ -46,12 +46,10 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 /** EmreGK9 – die Mod von emregk9_live fuer HugoSMP. Kein Gambling. */
 public class EmreClient implements ClientModInitializer {
@@ -123,13 +121,13 @@ public class EmreClient implements ClientModInitializer {
         TwitchChat.start();
 
         // HUD in fester Reihenfolge: Platz verteilen -> Twitch-Chat -> Features -> Hinweise (nichts ueberdeckt sich)
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "hud"), (ctx, tick) -> {
+        C.hudAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "hud"), ctx -> {
             Minecraft mc = Minecraft.getInstance();
             Profiler.frame();
-            if (mc.options.hideGui || mc.screen instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
+            if (C.hudHidden(mc) || C.screen(mc) instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
             Layout.begin(ctx, mc, false);
             if (light()) { de.emregk9.streaming.Wheel.render(ctx, mc); return; }
-            TwitchHud.render(ctx, tick);
+            TwitchHud.render(ctx);
             if (EmreConfig.get().enabled && !hidden && TwitchHud.visibleRecently())
                 Layout.occupied().add(new float[]{TwitchHud.bx, TwitchHud.by, TwitchHud.bw, TwitchHud.bh});
             Features.renderHud(ctx, mc, false);
@@ -139,25 +137,25 @@ public class EmreClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((m, overlay) -> { if (!overlay) Layout.chatActivity(); });
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register((m, sm, snd, pr, ts) -> Layout.chatActivity());
         // Eigenes Scoreboard ersetzt das Vanilla-Scoreboard, wenn eingeschaltet
-        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, orig -> (ctx, tick) -> {
+        C.hudReplace(VanillaHudElements.SCOREBOARD, (ctx, orig) -> {
             ScoreboardHud sb = Features.get(ScoreboardHud.class);
             Minecraft mc = Minecraft.getInstance();
-            if (sb != null && sb.isOn() && !light()) { if (!(mc.screen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
-            else orig.extractRenderState(ctx, tick);
+            if (sb != null && sb.isOn() && !light()) { if (!(C.screen(mc) instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
+            else orig.run();
         });
 
         KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "main"));
-        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, cat));
-        chatKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, cat));
-        hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        fullbrightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.fullbright", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        shotKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.shot", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, cat));
-        calcKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.calc", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        notesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.notes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        timerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.timer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        menuKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.menu", C.KEY_J, cat));
+        chatKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.toggle", C.KEY_H, cat));
+        hudKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.hud", C.NONE, cat));
+        fullbrightKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.fullbright", C.NONE, cat));
+        shotKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.shot", C.KEY_F9, cat));
+        calcKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.calc", C.NONE, cat));
+        notesKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.notes", C.NONE, cat));
+        timerKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.timer", C.NONE, cat));
 
         cmdKeys.bind(cat);
-        zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
+        zoomKey = KeyMappingHelper.registerKeyMapping(C.mapping("key.emregk9.zoom", C.KEY_C, cat));
 
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             SkinView.load();
@@ -166,8 +164,8 @@ public class EmreClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (menuKey.consumeClick()) if (mc.screen == null) mc.setScreen(new MenuScreen(null));
-            while (hudKey.consumeClick()) if (mc.screen == null) mc.setScreen(new HudEditorScreen(null));
+            while (menuKey.consumeClick()) if (C.screen(mc) == null) C.setScreen(new MenuScreen(null));
+            while (hudKey.consumeClick()) if (C.screen(mc) == null) C.setScreen(new HudEditorScreen(null));
             while (chatKey.consumeClick()) {
                 hidden = !hidden;
                 Chat.bar("Twitch-Chat " + (hidden ? "ausgeblendet" : "eingeblendet"));
@@ -177,9 +175,9 @@ public class EmreClient implements ClientModInitializer {
                 if (f != null) { f.toggle(); Chat.bar("Fullbright " + (f.isOn() ? "an" : "aus")); }
             }
             while (shotKey.consumeClick()) Screenshot.take(true);
-            while (calcKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.CalculatorScreen(null));
-            while (notesKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.NotesScreen(null));
-            while (timerKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.TimerScreen(null));
+            while (calcKey.consumeClick()) if (C.screen(mc) == null) C.setScreen(new de.emregk9.ui.CalculatorScreen(null));
+            while (notesKey.consumeClick()) if (C.screen(mc) == null) C.setScreen(new de.emregk9.ui.NotesScreen(null));
+            while (timerKey.consumeClick()) if (C.screen(mc) == null) C.setScreen(new de.emregk9.ui.TimerScreen(null));
             Screens.tick(mc);
             de.emregk9.ui.TutorialScreen.firstTime(mc);
             de.emregk9.core.FeatureKeys.tick(mc);

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Listen (Welten, Server, Optionen): dunkle Emre-Flaeche statt Erde/Trennlinien. */
 @Mixin(AbstractSelectionList.class)
 public abstract class ListBackgroundMixin {
-    @Inject(method = "renderListBackground", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "extractListBackground", at = @At("HEAD"), cancellable = true, require = 0)
     private void emre$list(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         try {
             if (!MenuDesign.backgrounds()) return;
@@ -23,7 +23,7 @@ public abstract class ListBackgroundMixin {
         } catch (Throwable ignored) {}
     }
 
-    @Inject(method = "renderListSeparators", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "extractListSeparators", at = @At("HEAD"), cancellable = true, require = 0)
     private void emre$seps(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         if (MenuDesign.backgrounds()) ci.cancel();
     }

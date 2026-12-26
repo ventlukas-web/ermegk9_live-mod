@@ -6,7 +6,6 @@ import de.emregk9.EmreClient;
 import de.emregk9.core.Feature;
 import de.emregk9.core.FeatureKeys;
 import de.emregk9.core.Features;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +34,7 @@ public class KeysScreen extends JScreen {
     }
 
     private static void bind(KeyMapping k, int code) {
-        k.setKey(code < 0 ? InputConstants.UNKNOWN : InputConstants.Type.KEYSYM.getOrCreate(code));
+        k.setKey(code < 0 ? InputConstants.UNKNOWN : de.emregk9.C.keyOf(code));
         KeyMapping.resetMapping();
         Minecraft.getInstance().options.save();
     }
@@ -111,17 +110,16 @@ public class KeysScreen extends JScreen {
     /** Waehrend "> Taste <": naechste gedrueckte Taste uebernehmen. */
     private void capture() {
         if (waiting == null) return;
-        long win = Minecraft.getInstance().getWindow().handle();
         boolean any = false;
-        for (int code = GLFW.GLFW_KEY_SPACE; code <= GLFW.GLFW_KEY_LAST; code++) {
-            if (GLFW.glfwGetKey(win, code) != GLFW.GLFW_PRESS) continue;
+        for (int code = 1; code < 512; code++) {
+            if (!de.emregk9.C.key(code)) continue;
             any = true;
             if (!ready) continue;
-            waiting.set().accept(code == GLFW.GLFW_KEY_ESCAPE ? -1 : code);
+            waiting.set().accept(code == de.emregk9.C.KEY_ESC ? -1 : code);
             waiting = null;
             return;
         }
-        if (!any && GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) != GLFW.GLFW_PRESS) ready = true;
+        if (!any && !de.emregk9.C.mouse(0)) ready = true;
     }
 
     @Override

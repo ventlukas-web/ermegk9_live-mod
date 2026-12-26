@@ -7,7 +7,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.List;
@@ -49,9 +48,8 @@ public class PvpHud extends RowsHud {
     @Override
     public void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
-        boolean play = mc.screen == null;
-        long win = mc.getWindow().handle();
-        boolean l = play && GLFW.glfwGetMouseButton(win, 0) == GLFW.GLFW_PRESS, r = play && GLFW.glfwGetMouseButton(win, 1) == GLFW.GLFW_PRESS;
+        boolean play = de.emregk9.C.screen(mc) == null;
+        boolean l = play && de.emregk9.C.mouse(0), r = play && de.emregk9.C.mouse(1);
         if (l && !wasL) left.add(now);
         if (r && !wasR) right.add(now);
         wasL = l; wasR = r;

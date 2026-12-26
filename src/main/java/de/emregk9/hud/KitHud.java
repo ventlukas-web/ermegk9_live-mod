@@ -56,7 +56,7 @@ public class KitHud extends RowsHud {
             int lack = x.getValue().getAsInt() - have.getOrDefault(x.getKey(), 0);
             Identifier iid = Identifier.tryParse(x.getKey());
             if (lack > 0 && iid != null && missing.size() < 10)
-                missing.add(new Row(BuiltInRegistries.ITEM.getValue(iid).getName().getString(), "-" + lack, Gfx.BAD));
+                missing.add(new Row(new ItemStack(BuiltInRegistries.ITEM.getValue(iid)).getHoverName().getString(), "-" + lack, Gfx.BAD));
         }
     }
 

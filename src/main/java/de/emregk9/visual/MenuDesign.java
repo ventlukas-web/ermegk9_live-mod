@@ -41,7 +41,7 @@ public class MenuDesign extends Feature {
     // ---------------------------------------------------------------- Buttons
 
     public static void button(GuiGraphicsExtractor ctx, AbstractWidget w, int mx, int my) {
-        if (!w.visible) return;
+        if (!de.emregk9.C.vis(w)) return;
         Gfx.apply();
         Minecraft mc = Minecraft.getInstance();
         int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
@@ -53,7 +53,7 @@ public class MenuDesign extends Feature {
     }
 
     public static void slider(GuiGraphicsExtractor ctx, AbstractWidget w, double value, int mx, int my) {
-        if (!w.visible) return;
+        if (!de.emregk9.C.vis(w)) return;
         Gfx.apply();
         Minecraft mc = Minecraft.getInstance();
         int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();

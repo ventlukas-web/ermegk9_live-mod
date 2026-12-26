@@ -4,9 +4,10 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.HudFeature;
 import de.emregk9.core.Ui;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.de.emregk9.C.screen(client).v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** "EMREGK9"-Wasserzeichen ingame (verschiebbar) und oben rechts in allen Menues. */
@@ -25,14 +26,15 @@ public class Watermark extends HudFeature {
     @Override
     public void init() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
-            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+            de.emregk9.C.after(screen, (ctx, mx, my) -> {
+                Screen s = screen;
                 if (!isOn() || !b("menus", true)) return;
                 if (s instanceof de.emregk9.ui.JScreen) return; // eigene Screens haben schon das Logo
                 Font tr = client.font;
                 String t = "EMREGK9";
                 int x = s.width - tr.width(t) - 6, tw = tr.width(t);
                 for (var e : s.children())
-                    if (e instanceof net.minecraft.client.gui.components.AbstractWidget cw && cw.visible
+                    if (e instanceof net.minecraft.client.gui.components.AbstractWidget cw && de.emregk9.C.vis(cw)
                         && cw.getX() < x + tw + 2 && cw.getX() + cw.getWidth() > x - 2 && cw.getY() < 16 && cw.getY() + cw.getHeight() > 3) return;
                 Gfx.apply();
                 Ui.gradient(ctx, tr, t, x, 5);

@@ -18,19 +18,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Minecraft-Buttons und -Slider im Emre-Design (Icon-Buttons bleiben wie sie sind). */
 @Mixin(AbstractWidget.class)
 public abstract class WidgetStyleMixin {
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
-    private void emre$style(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true, require = 0)
+    private void emre$style(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         try {
             if (!MenuDesign.buttons()) return;
-            if (Minecraft.getInstance().screen instanceof JScreen) return; // eigene Screens zeichnen selbst
+            if (de.emregk9.C.screen(Minecraft.getInstance()) instanceof JScreen) return; // eigene Screens zeichnen selbst
             Object self = this;
             AbstractWidget w = (AbstractWidget) self;
             boolean button = (self instanceof Button && !(self instanceof ImageButton) && !(self instanceof LockIconButton)
                 && !w.getMessage().getString().isEmpty()) || self instanceof CycleButton;
-            if (button) { MenuDesign.button(ctx, w, mouseX, mouseY); ci.cancel(); return; }
+            if (button) { MenuDesign.button(ctx, w, ctx.mouseX(), ctx.mouseY()); ci.cancel(); return; }
             if (self instanceof AbstractSliderButton) {
                 double v = self instanceof SliderValueAccess acc ? acc.emre$value() : 0.5;
-                MenuDesign.slider(ctx, w, v, mouseX, mouseY);
+                MenuDesign.slider(ctx, w, v, ctx.mouseX(), ctx.mouseY());
                 ci.cancel();
             }
         } catch (Throwable ignored) {}

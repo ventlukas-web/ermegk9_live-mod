@@ -83,7 +83,7 @@ public final class Layout {
         // Hotbar + Leben/Hunger/Ruestung/XP
         OCC.add(new float[]{sw / 2f - 92, sh - 50, 184, 50});
         // Vanilla-Chat unten links (nur wenn er gerade etwas zeigt oder offen ist)
-        if (mc.gui != null && (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen || recentChat(mc))) {
+        if (mc.gui != null && (de.emregk9.C.screen(mc) instanceof net.minecraft.client.gui.screens.ChatScreen || recentChat(mc))) {
             int cw = Math.min(sw / 2, 320);
             OCC.add(new float[]{0, sh - 50 - 92, cw + 4, 92});
         }

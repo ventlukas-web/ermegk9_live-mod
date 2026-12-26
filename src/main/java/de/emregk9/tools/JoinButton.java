@@ -6,8 +6,8 @@ import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Ui;
 import de.emregk9.ui.MenuScreen;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.fabricmc.fabric.api.de.emregk9.C.screen(client).v1.ScreenEvents;
+import net.fabricmc.fabric.api.de.emregk9.C.screen(client).v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -26,7 +26,7 @@ public class JoinButton extends Feature {
         super("join", "Beitreten-Button", "Großer Button im Hauptmenü: direkt auf den Server.", Category.SERVER, true);
         text("name", "Server-Name", "HugoSMP");
         text("ip", "Server-Adresse", "hugosmp.net");
-        action("Jetzt beitreten", () -> connect(Minecraft.getInstance(), Minecraft.getInstance().screen));
+        action("Jetzt beitreten", () -> connect(Minecraft.getInstance(), de.emregk9.C.screen(Minecraft.getInstance())));
     }
 
     @Override public boolean listed() { return false; }
@@ -49,12 +49,12 @@ public class JoinButton extends Feature {
             int menuY = screen.height - 34;
             // nach oben ausweichen, falls dort schon etwas liegt (z. B. Knoepfe anderer Mods)
             for (int tries = 0; tries < 10 && overlaps(screen, screen.width - 96, menuY, 88, 20); tries++) menuY -= 24;
-            menu = Button.builder(Component.literal("EmreGK9"), b -> client.setScreen(new MenuScreen(screen)))
+            menu = Button.builder(Component.literal("EmreGK9"), b -> de.emregk9.C.setScreen(new MenuScreen(screen)))
                 .bounds(screen.width - 96, menuY, 88, 20).build();
-            Screens.getButtons(screen).add(menu);
+            Screens.getWidgets(screen).add(menu);
             // Vor jedem Bild pruefen: Launcher/Mods verschieben die Knoepfe manchmal erst nach dem Aufbau
-            ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, d) -> keepFree(s));
-            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, d) -> paint(ctx, client, mx, my));
+            de.emregk9.C.before(screen, () -> keepFree(screen));
+            de.emregk9.C.after(screen, (ctx, mx, my) -> paint(ctx, client, mx, my));
         });
     }
 
@@ -65,8 +65,8 @@ public class JoinButton extends Feature {
     private static boolean overlaps(Screen screen, int x, int y, int w, int h) { return overlaps(screen, x, y, w, h, null); }
 
     private static boolean overlaps(Screen screen, int x, int y, int w, int h, Object ignore) {
-        for (var b : Screens.getButtons(screen)) {
-            if (!b.visible || b == ignore) continue;
+        for (var b : Screens.getWidgets(screen)) {
+            if (!de.emregk9.C.vis(b) || b == ignore) continue;
             if (x < b.getX() + b.getWidth() && x + w > b.getX() && y < b.getY() + b.getHeight() && y + h > b.getY()) return true;
         }
         return false;
@@ -78,16 +78,16 @@ public class JoinButton extends Feature {
      */
     private void layoutJoin(Minecraft client, Screen screen) {
         net.minecraft.client.gui.components.AbstractWidget sp = null;
-        for (var b : Screens.getButtons(screen)) if (isKey(b, "menu.singleplayer")) { sp = b; break; }
+        for (var b : Screens.getWidgets(screen)) if (isKey(b, "menu.singleplayer")) { sp = b; break; }
         int bw = 200, bh = 20, gap = 4, x = screen.width / 2 - bw / 2;
         int top = screen.height;
         if (sp != null) { bw = sp.getWidth(); x = sp.getX(); top = sp.getY(); }
-        else for (var b : Screens.getButtons(screen)) if (b.getX() < x + bw && b.getX() + b.getWidth() > x) top = Math.min(top, b.getY());
+        else for (var b : Screens.getWidgets(screen)) if (b.getX() < x + bw && b.getX() + b.getWidth() > x) top = Math.min(top, b.getY());
         int y = top - bh - gap;
         while (y >= 4 && overlaps(screen, x, y, bw, bh)) y -= 4;
         if (y < 4) return; // kein freier Platz: lieber kein Knopf als etwas verdecken
         join = Button.builder(Component.literal(name() + " beitreten"), b -> connect(client, screen)).bounds(x, y, bw, bh).build();
-        Screens.getButtons(screen).add(join);
+        Screens.getWidgets(screen).add(join);
     }
 
     /**
@@ -97,32 +97,32 @@ public class JoinButton extends Feature {
     private void keepFree(Screen screen) {
         if (join == null) return;
         int x = join.getX(), w = join.getWidth(), h = join.getHeight();
-        if (!overlaps(screen, x, join.getY(), w, h, join)) { if (!join.visible) { join.visible = true; join.active = true; } return; }
+        if (!overlaps(screen, x, join.getY(), w, h, join)) { if (!de.emregk9.C.vis(join)) { de.emregk9.C.vis(join, true); join.active = true; } return; }
         int top = screen.height;
-        for (var b : Screens.getButtons(screen)) if (b != join && b != menu && b.visible && b.getX() < x + w && b.getX() + b.getWidth() > x) top = Math.min(top, b.getY());
+        for (var b : Screens.getWidgets(screen)) if (b != join && b != menu && de.emregk9.C.vis(b) && b.getX() < x + w && b.getX() + b.getWidth() > x) top = Math.min(top, b.getY());
         int y = Math.min(join.getY(), top - h - 4);
         while (y >= 4 && overlaps(screen, x, y, w, h, join)) y -= 4;
-        if (y >= 4) { join.setY(y); join.visible = true; join.active = true; }
-        else { join.visible = false; join.active = false; }
+        if (y >= 4) { join.setY(y); de.emregk9.C.vis(join, true); join.active = true; }
+        else { de.emregk9.C.vis(join, false); join.active = false; }
     }
 
     /** Die beiden Knoepfe im Emre-Design ueber die Vanilla-Optik zeichnen. */
     private void paint(GuiGraphicsExtractor ctx, Minecraft mc, int mx, int my) {
         Gfx.apply();
-        Screen ts = mc.screen;
+        Screen ts = de.emregk9.C.screen(mc);
         if (ts != null && SkinView.ready()) {
             // Figur links neben den Hauptmenue-Knoepfen, nur wenn dort Platz ist
             int s = Math.min(6, Math.min((ts.width / 2 - 100 - 30) / 16, (ts.height - 70) / 32));
             if (s >= 2) SkinView.body(ctx, (ts.width / 2 - 100 - 16 * s) / 2, (ts.height - 32 * s) / 2 + 8, s);
         }
-        if (join != null && join.visible) {
+        if (join != null && de.emregk9.C.vis(join)) {
             boolean hover = join.isMouseOver(mx, my);
             int x = join.getX(), y = join.getY(), w = join.getWidth(), h = join.getHeight();
             Ui.tile(ctx, x, y, w, h, hover, true);
             String t = name() + " beitreten";
             ctx.text(mc.font, Component.literal(t).withStyle(st -> st.withBold(true)), x + (w - mc.font.width(t) - 1) / 2, y + (h - 8) / 2, 0xFF1A1016, false);
         }
-        if (menu != null && menu.visible) {
+        if (menu != null && de.emregk9.C.vis(menu)) {
             boolean hover = menu.isMouseOver(mx, my);
             int x = menu.getX(), y = menu.getY(), w = menu.getWidth(), h = menu.getHeight();
             Ui.tile(ctx, x, y, w, h, hover, false);

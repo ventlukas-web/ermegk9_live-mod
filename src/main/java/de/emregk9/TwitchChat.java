@@ -82,7 +82,7 @@ public final class TwitchChat {
         if (EmreConfig.get().mirrorToChat && m.kind != Kind.SYSTEM) {
             Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
-                if (mc.gui != null) mc.gui.getChat().addMessage(TwitchHud.chatLine(m));
+                C.chat(mc, TwitchHud.chatLine(m));
             });
         }
     }

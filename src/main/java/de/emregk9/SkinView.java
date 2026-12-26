@@ -2,7 +2,6 @@ package de.emregk9;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.blaze3d.platform.NativeImage;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -13,14 +12,11 @@ import java.time.Duration;
 import java.util.Base64;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
 
 /** Skin von emregk9_live: wird beim Start von Mojang geladen, ist also immer sein aktueller Skin. */
 public final class SkinView {
     private static final String UUID = "1ae9621140e84a9eb5edb8843301320a";
-    private static final Identifier TEX = Identifier.fromNamespaceAndPath(EmreClient.ID, "emre_skin");
+    private static java.awt.image.BufferedImage img;
     private static volatile boolean ready;
     private static boolean slim, started;
     private static int texH = 64;
@@ -49,12 +45,9 @@ public final class SkinView {
                 Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {
                     try {
-                        NativeImage img = NativeImage.read(new ByteArrayInputStream(png));
-                        if (img.getWidth() != 64) { img.close(); return; }
-                        texH = img.getHeight();
-                        slim = sl;
-                        mc.getTextureManager().register(TEX, new DynamicTexture(() -> "emregk9_live", img));
-                        ready = true;
+                        var im = javax.imageio.ImageIO.read(new ByteArrayInputStream(png));
+                        if (im == null || im.getWidth() != 64) return;
+                        img = im; texH = im.getHeight(); slim = sl; ready = true;
                     } catch (Throwable e) { System.err.println("[EmreGK9] Skin: " + e); }
                 });
             } catch (Throwable e) { System.err.println("[EmreGK9] Skin nicht geladen: " + e); }
@@ -66,14 +59,14 @@ public final class SkinView {
     private static HttpRequest req(String u) { return HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(15)).build(); }
 
     private static void part(GuiGraphicsExtractor c, int x, int y, int s, int dx, int dy, int u, int v, int w, int h) {
-        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x + dx * s, y + dy * s, (float) u, (float) v, w * s, h * s, w, h, 64, texH);
+        pixels(c, x + dx * s, y + dy * s, s, s, u, v, w, h);
     }
 
     /** Kopf mit zweiter Ebene, size x size Pixel. */
     public static void head(GuiGraphicsExtractor c, int x, int y, int size) {
         if (!ready) return;
-        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, 8f, 8f, size, size, 8, 8, 64, texH);
-        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, 40f, 8f, size, size, 8, 8, 64, texH);
+        scaled(c, x, y, size, 8, 8);
+        scaled(c, x, y, size, 40, 8);
     }
 
     /** Ganze Figur von vorne, 16*s breit und 32*s hoch. */
@@ -95,5 +88,23 @@ public final class SkinView {
             part(c, x, y, s, 12, 8, 52, 52, a, 12);
         }
         part(c, x, y, s, 4, 0, 40, 8, 8, 8);
+    }
+
+    /** Ausschnitt des Skins als Rechtecke, gleiche Nachbarpixel zusammengefasst. */
+    private static void pixels(GuiGraphicsExtractor c, int x, int y, int sx, int sy, int u, int v, int w, int h) {
+        for (int j = 0; j < h; j++) for (int i = 0; i < w; ) {
+            int col = img.getRGB(u + i, v + j), k = i + 1;
+            while (k < w && img.getRGB(u + k, v + j) == col) k++;
+            if ((col >>> 24) > 100) c.fill(x + i * sx, y + j * sy, x + k * sx, y + (j + 1) * sy, col | 0xFF000000);
+            i = k;
+        }
+    }
+
+    private static void scaled(GuiGraphicsExtractor c, int x, int y, int size, int u, int v) {
+        c.pose().pushMatrix();
+        c.pose().translate(x, y);
+        c.pose().scale(size / 8f, size / 8f);
+        pixels(c, 0, 0, 1, 1, u, v, 8, 8);
+        c.pose().popMatrix();
     }
 }

@@ -252,7 +252,7 @@ public class MenuScreen extends JScreen {
         if (t.startsWith("/")) t = t.substring(1);
         if (t.isEmpty()) return;
         Store.saveNow();
-        net.minecraft.client.Minecraft.getInstance().setScreen(null);
+        net.minecraft.client.de.emregk9.C.setScreen(null);
         de.emregk9.core.Chat.command(t);
     }
 
@@ -374,7 +374,7 @@ public class MenuScreen extends JScreen {
             if (f.hasToggle() && f.isOn()) Gfx.sideBar(ctx, c[0] + 1, c[1], c[3], Gfx.ACC1, Gfx.ACC2);
             int tw = c[2] - (f.hasToggle() ? 40 : 20);
             String nm = f.name;
-            while (nm.length() > 1 && font.right(Component.literal(nm).withStyle(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
+            while (nm.length() > 1 && font.width(Component.literal(nm).withStyle(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
             if (!nm.equals(f.name)) nm = nm.substring(0, Math.max(1, nm.length() - 1)) + "…";
             ctx.text(font, Component.literal(nm).withStyle(s -> s.withBold(true)), c[0] + 8, c[1] + 6, Gfx.TEXT, false);
             ctx.text(font, font.plainSubstrByWidth(f.desc, tw), c[0] + 8, c[1] + 19, Gfx.MUTED, false);
@@ -387,7 +387,7 @@ public class MenuScreen extends JScreen {
         int dx = right - detW - 10;
         if (sel != null) {
             String tn = sel.name;
-            while (tn.length() > 1 && font.right(Component.literal(tn).withStyle(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
+            while (tn.length() > 1 && font.width(Component.literal(tn).withStyle(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
             ctx.text(font, Component.literal(tn).withStyle(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
             List<FormattedCharSequence> lines = font.split(Component.literal(sel.desc), detW - 16);
             for (int i = 0; i < Math.min(2, lines.size()); i++) ctx.text(font, lines.get(i), dx + 8, top + 20 + i * 10, Gfx.MUTED, false);
@@ -404,8 +404,8 @@ public class MenuScreen extends JScreen {
                 Gfx.toggle(ctx, x + w - 21, y + 5, s.on());
             } else {
                 String v = s.shown();
-                ctx.text(font, font.plainSubstrByWidth(s.label, w - font.right(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
-                ctx.text(font, v, x + w - 5 - font.right(v), y + 5, Gfx.ACC2, false);
+                ctx.text(font, font.plainSubstrByWidth(s.label, w - font.width(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
+                ctx.text(font, v, x + w - 5 - font.width(v), y + 5, Gfx.ACC2, false);
             }
         }
     }

@@ -22,14 +22,14 @@ public final class Chat {
     public static void info(Component msg) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) mc.player.displayClientMessage(prefix().append(msg), false);
+            if (mc.player != null) mc.player.sendSystemMessage(prefix().append(msg));
         });
     }
 
     public static void bar(String msg) {
         Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) mc.player.displayClientMessage(Component.literal(msg).withStyle(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF)), true);
+            if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(msg).withStyle(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF)));
         });
     }
 

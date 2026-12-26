@@ -1,6 +1,5 @@
 package de.emregk9.core;
 
-import org.lwjgl.glfw.GLFW;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
@@ -21,18 +20,17 @@ public final class FeatureKeys {
 
     public static String name(int code) {
         if (code < 0) return "–";
-        try { return InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName().getString(); }
+        try { return de.emregk9.C.keyOf(code).getDisplayName().getString(); }
         catch (Throwable t) { return "Taste " + code; }
     }
 
     /** Jeden Tick: gedrueckte Feature-Tasten ausloesen (nur ingame, nicht in Menues oder im Chat). */
     public static void tick(Minecraft mc) {
-        if (mc.screen != null || mc.player == null) { DOWN.clear(); return; }
-        long win = mc.getWindow().handle();
+        if (de.emregk9.C.screen(mc) != null || mc.player == null) { DOWN.clear(); return; }
         for (Feature f : Features.all()) {
             int code = get(f);
             if (code < 0 || !f.hasToggle()) continue;
-            boolean down = GLFW.glfwGetKey(win, code) == GLFW.GLFW_PRESS;
+            boolean down = de.emregk9.C.key(code);
             boolean was = DOWN.getOrDefault(f.id, false);
             if (down && !was) {
                 f.toggle();

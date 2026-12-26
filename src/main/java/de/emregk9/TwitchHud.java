@@ -33,13 +33,13 @@ public final class TwitchHud {
     private TwitchHud() {}
 
     /** HUD-Callback (jeden Frame). */
-    public static void render(GuiGraphicsExtractor ctx, DeltaTracker tick) {
+    public static void render(GuiGraphicsExtractor ctx) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.hideGui) return;
-        if (mc.screen instanceof de.emregk9.ui.JScreen) return; // in EmreGK9-Screens nicht durchscheinen (Editor zeichnet selbst)
+        if (C.hudHidden(mc)) return;
+        if (C.screen(mc) instanceof de.emregk9.ui.JScreen) return; // in EmreGK9-Screens nicht durchscheinen (Editor zeichnet selbst)
         EmreConfig cfg = EmreConfig.get();
         if (!cfg.enabled || EmreClient.hidden) return;
-        draw(ctx, mc.screen instanceof ChatScreen, false);
+        draw(ctx, C.screen(mc) instanceof ChatScreen, false);
     }
 
     /**

@@ -15,8 +15,8 @@ public abstract class SplashMixin {
     @Shadow private float currentProgress;
     @Shadow private long fadeOutStart;
 
-    @Inject(method = "render", at = @At("TAIL"), require = 0)
-    private void emre$splash(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("TAIL"), require = 0)
+    private void emre$splash(GuiGraphicsExtractor ctx, CallbackInfo ci) {
         try {
             if (!MenuDesign.splash()) return;
             float alpha = 1f;

@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
  * Basis fuer alle EmreGK9-Screens: Knoepfe sind unsichtbare Vanilla-Buttons (Klick, Tastatur, Sprachausgabe)
  * und werden im Emre-Design selbst gezeichnet. Eingabefelder bekommen einen eigenen Kasten.
  */
-public abstract class JScreen extends Screen {
+public abstract class JScreen extends de.emregk9.C.Base {
     public static final int ACCENT = 1, PLAIN = 0, GHOST = 2;
 
     protected record Btn(Button w, Supplier<String> label, Supplier<Integer> style) {}
@@ -70,7 +70,7 @@ public abstract class JScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    protected void drawBack(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         Gfx.apply();
         if (dim() != 0) ctx.fill(0, 0, width, height, dim()); // kein Blur
         Gfx.glass(de.emregk9.EmreConfig.get().menuOpacity * 255 / 100);
@@ -88,10 +88,9 @@ public abstract class JScreen extends Screen {
     protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
-        super.extractRenderState(ctx, mouseX, mouseY, delta);
+    protected void drawFront(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         for (Btn b : btns) {
-            if (!b.w().visible) continue;
+            if (!de.emregk9.C.vis(b.w())) continue;
             drawBtn(ctx, b, mouseX, mouseY);
         }
         foreground(ctx, mouseX, mouseY, delta);
@@ -133,5 +132,5 @@ public abstract class JScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     @Override
-    public void onClose() { Minecraft.getInstance().setScreen(parent); }
+    public void onClose() { de.emregk9.C.setScreen(parent); }
 }

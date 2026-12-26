@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
-import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,7 +73,7 @@ public class SchematicScreen extends JScreen {
             button("▼", () -> { scroll += rows; rebuildWidgets(); }, 10 + LIST_W / 2 + 2, height - 50, LIST_W / 2 - 2, 16, PLAIN);
         }
         button("Ordner öffnen", () -> {
-            try { net.minecraft.util.Util.getPlatform().openFile(dir().toFile()); } catch (Throwable ignored) {}
+            try { de.emregk9.C.open(dir().toFile().toURI()); } catch (Throwable ignored) {}
         }, 10, height - 30, LIST_W, 18, PLAIN);
 
         // Untere Leiste als Fluss-Layout: passt nicht alles in eine Zeile, geht es in eine zweite – nichts ueberlappt
@@ -249,8 +248,7 @@ public class SchematicScreen extends JScreen {
     }
 
     private void handleDrag(int mx, int my, int vx, int vy, int vw, int vh) {
-        long h = Minecraft.getInstance().getWindow().handle();
-        boolean down = GLFW.glfwGetMouseButton(h, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean down = de.emregk9.C.mouse(0);
         boolean inside = mx >= vx && mx <= vx + vw && my >= vy && my <= vy + vh - 2;
         if (down && !wasDown && inside) { dragging = true; lastMx = mx; lastMy = my; }
         else if (down && dragging) {

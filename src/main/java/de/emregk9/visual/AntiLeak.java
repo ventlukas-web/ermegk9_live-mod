@@ -44,10 +44,10 @@ public class AntiLeak extends Feature {
     @Override
     public void init() {
         FabricLoader.getInstance().getModContainer("emregk9").ifPresent(c ->
-            ResourceLoader.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("emregk9", PACK), c,
+            ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath("emregk9", PACK), c,
                 Component.literal("EmreGK9 – Anti-Leak"), PackActivationType.NORMAL));
         FabricLoader.getInstance().getModContainer("emregk9").ifPresent(c ->
-            ResourceLoader.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("emregk9", ORES), c,
+            ResourceLoader.registerBuiltinPack(Identifier.fromNamespaceAndPath("emregk9", ORES), c,
                 Component.literal("EmreGK9 – Anti-Leak (Erze)"), PackActivationType.NORMAL));
         ClientSendMessageEvents.ALLOW_CHAT.register(this::allow);
         ClientSendMessageEvents.ALLOW_COMMAND.register(cmd -> allow("/" + cmd));

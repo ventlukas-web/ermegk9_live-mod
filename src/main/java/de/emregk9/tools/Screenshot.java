@@ -16,7 +16,7 @@ public class Screenshot extends Feature {
         action("Screenshot ohne HUD", () -> take(true));
         action("Screenshot mit HUD", () -> take(false));
         action("Ordner öffnen", () -> {
-            try { net.minecraft.util.Util.getPlatform().openFile(new java.io.File(Minecraft.getInstance().gameDirectory, "screenshots")); }
+            try { de.emregk9.C.open(new java.io.File(Minecraft.getInstance().gameDirectory, "screenshots").toURI()); }
             catch (Throwable t) { Chat.info("Ordner konnte nicht geöffnet werden."); }
         });
     }
@@ -27,9 +27,9 @@ public class Screenshot extends Feature {
         Minecraft mc = Minecraft.getInstance();
         if (wait >= 0 || mc.level == null) return;
         mc.execute(() -> {
-            if (mc.screen != null) mc.setScreen(null);
-            hudBefore = mc.options.hideGui;
-            if (clean) mc.options.hideGui = true;
+            if (de.emregk9.C.screen(mc) != null) de.emregk9.C.setScreen(null);
+            hudBefore = de.emregk9.C.hudHidden(mc);
+            if (clean) de.emregk9.C.hideHud(mc, true);
             wait = 4;
         });
     }
@@ -40,13 +40,13 @@ public class Screenshot extends Feature {
         if (wait != 0) return;
         wait = -1;
         try {
-            net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> mc.execute(() -> {
-                if (mc.gui != null) mc.gui.getChat().addMessage(msg);
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, de.emregk9.C.target(mc), msg -> mc.execute(() -> {
+                de.emregk9.C.chat(mc, msg);
             }));
             Notify.push("Screenshot", "Gespeichert im screenshots-Ordner");
         } catch (Throwable t) {
             Chat.info("Screenshot fehlgeschlagen: " + t.getClass().getSimpleName());
         }
-        mc.options.hideGui = hudBefore;
+        de.emregk9.C.hideHud(mc, hudBefore);
     }
 }

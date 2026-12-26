@@ -10,7 +10,7 @@ public class AutoSprint extends Feature {
 
     @Override
     public void tick(Minecraft mc) {
-        if (mc.player != null && mc.screen == null && mc.options.keyUp.isDown()
+        if (mc.player != null && de.emregk9.C.screen(mc) == null && mc.options.keyUp.isDown()
             && !mc.player.isShiftKeyDown() && !mc.player.isUsingItem()) mc.player.setSprinting(true);
     }
 }

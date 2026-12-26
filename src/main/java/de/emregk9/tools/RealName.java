@@ -17,7 +17,7 @@ public class RealName extends Feature {
     public void init() {
         ItemTooltipCallback.EVENT.register((stack, ctx, type, lines) -> {
             if (!isOn() || !stack.has(DataComponents.CUSTOM_NAME) || lines.isEmpty()) return;
-            lines.add(1, Component.literal("Eigentlich: ").append(stack.getItem().getName()).withStyle(ChatFormatting.GRAY));
+            lines.add(1, Component.literal("Eigentlich: ").append(stack.getItem().getName(stack)).withStyle(ChatFormatting.GRAY));
         });
     }
 }

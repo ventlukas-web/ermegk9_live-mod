@@ -3,7 +3,6 @@ package de.emregk9.visual;
 import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,10 +25,10 @@ public class Crosshair extends Feature {
 
     @Override
     public void init() {
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, orig -> (ctx, tick) -> {
-            if (!isOn()) { orig.extractRenderState(ctx, tick); return; }
+        de.emregk9.C.hudReplace(VanillaHudElements.CROSSHAIR, (ctx, orig) -> {
+            if (!isOn()) { orig.run(); return; }
             Minecraft mc = Minecraft.getInstance();
-            if (mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
+            if (de.emregk9.C.hudHidden(mc) || !mc.options.getCameraType().isFirstPerson()) return;
             Gfx.apply();
             draw(ctx, ctx.guiWidth() / 2, ctx.guiHeight() / 2);
         });

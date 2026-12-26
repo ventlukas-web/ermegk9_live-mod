@@ -58,7 +58,7 @@ public class NotesScreen extends JScreen {
     public void tick() {
         super.tick();
         // Enter im Eingabefeld = hinzufuegen (ohne Tastatur-API: Feld pruefen, ob Enter gedrueckt wurde)
-        if (input != null && input.isFocused() && org.lwjgl.glfw.GLFW.glfwGetKey(minecraft.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+        if (input != null && input.isFocused() && de.emregk9.C.key(de.emregk9.C.KEY_ENTER)
             && !input.getValue().isBlank()) add();
     }
 

@@ -6,7 +6,6 @@ import de.emregk9.TwitchHud;
 import de.emregk9.core.Features;
 import de.emregk9.core.HudFeature;
 import de.emregk9.core.Store;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -89,8 +88,7 @@ public class HudEditorScreen extends JScreen {
     private static boolean inside(int mx, int my, float x, float y, float w, float h) { return mx >= x && mx <= x + w && my >= y && my <= y + h; }
 
     private void handleDrag(int mx, int my, boolean twitch) {
-        long win = Minecraft.getInstance().getWindow().handle();
-        boolean down = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean down = de.emregk9.C.mouse(0);
         if (down && !wasDown && my < height - 70) {
             drag = null; dragTwitch = false;
             if (twitch && inside(mx, my, TwitchHud.bx, TwitchHud.by, TwitchHud.bw, TwitchHud.bh)) { dragTwitch = true; gx = mx - TwitchHud.bx; gy = my - TwitchHud.by; }

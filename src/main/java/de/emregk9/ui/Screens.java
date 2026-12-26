@@ -14,8 +14,8 @@ public final class Screens {
     /** Oeffnet den Screen; das aktuelle Menue (falls eins offen ist) wird zum Zurueck-Ziel. */
     public static void open(Function<Screen, Screen> make) {
         Minecraft mc = Minecraft.getInstance();
-        Screen cur = mc.screen;
-        if (cur instanceof JScreen) { mc.setScreen(make.apply(cur)); return; }
+        Screen cur = de.emregk9.C.screen(mc);
+        if (cur instanceof JScreen) { de.emregk9.C.setScreen(make.apply(cur)); return; }
         pending = make; delay = 2;
     }
 
@@ -24,7 +24,7 @@ public final class Screens {
         if (delay-- > 0) return;
         Function<Screen, Screen> p = pending;
         pending = null;
-        Screen cur = mc.screen;
-        mc.setScreen(p.apply(cur instanceof net.minecraft.client.gui.screens.ChatScreen ? null : cur));
+        Screen cur = de.emregk9.C.screen(mc);
+        de.emregk9.C.setScreen(p.apply(cur instanceof net.minecraft.client.gui.screens.ChatScreen ? null : cur));
     }
 }

@@ -105,10 +105,10 @@ public class TutorialScreen extends JScreen {
 
     /** Beim ersten Mal in einer Welt automatisch zeigen. */
     public static void firstTime(net.minecraft.client.Minecraft mc) {
-        if (mc.player == null || mc.screen != null || mc.player.tickCount < 60 || Store.bool("_tutorial", "seen", false)) return;
+        if (mc.player == null || de.emregk9.C.screen(mc) != null || mc.player.tickCount < 60 || Store.bool("_tutorial", "seen", false)) return;
         Store.put("_tutorial", "seen", true);
         Store.saveNow();
         page = 0;
-        mc.setScreen(new TutorialScreen(null));
+        de.emregk9.C.setScreen(new TutorialScreen(null));
     }
 }

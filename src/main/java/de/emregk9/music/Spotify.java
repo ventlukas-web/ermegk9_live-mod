@@ -92,7 +92,7 @@ public final class Spotify {
             server.start();
             String url = "https://accounts.spotify.com/authorize?response_type=code&client_id=" + enc(cid) + "&scope=" + enc(SCOPES)
                 + "&redirect_uri=" + enc(REDIRECT) + "&state=" + state + "&code_challenge_method=S256&code_challenge=" + challenge;
-            Util.getPlatform().openUri(URI.create(url));
+            de.emregk9.C.open(URI.create(url));
             status = "Browser geöffnet – bei Spotify anmelden.";
         } catch (Exception e) {
             status = "Login nicht möglich (Port " + PORT + " belegt?).";

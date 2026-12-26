@@ -51,7 +51,7 @@ public class HitEffects extends Feature implements Overlay {
 
     @Override
     public void overlay(GuiGraphicsExtractor ctx, Minecraft mc) {
-        if (mc.player == null || mc.screen != null) return;
+        if (mc.player == null || de.emregk9.C.screen(mc) != null) return;
         int cx = ctx.guiWidth() / 2, cy = ctx.guiHeight() / 2;
         long left = until - System.currentTimeMillis();
         if (b("marker", true) && left > 0) {

@@ -17,7 +17,7 @@ public class Zoom extends Feature {
 
     @Override
     public void tick(Minecraft mc) {
-        boolean held = EmreClient.zoomKey != null && EmreClient.zoomKey.isDown() && mc.screen == null && mc.player != null;
+        boolean held = EmreClient.zoomKey != null && EmreClient.zoomKey.isDown() && de.emregk9.C.screen(mc) == null && mc.player != null;
         if (held && before < 0) { before = mc.options.fov().get(); mc.options.fov().set(Math.min(before, i("fov", 30))); }
         else if (!held) onDisable();
     }

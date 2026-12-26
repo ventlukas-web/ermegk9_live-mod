@@ -7,7 +7,6 @@ import de.emregk9.core.Feature;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
 
 /** Sechs Tasten, die je einen Befehl oder eine Nachricht senden. Tasten: Optionen > Steuerung. */
 public class CommandKeys extends Feature {
@@ -21,8 +20,7 @@ public class CommandKeys extends Feature {
 
     /** Wird mit der Tasten-Kategorie aus EmreClient aufgerufen. */
     public void bind(KeyMapping.Category cat) {
-        for (int k = 0; k < N; k++) keys[k] = KeyMappingHelper.registerKeyMapping(
-            new KeyMapping("key.emregk9.cmd" + (k + 1), InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        for (int k = 0; k < N; k++) keys[k] = KeyMappingHelper.registerKeyMapping(de.emregk9.C.mapping("key.emregk9.cmd" + (k + 1), de.emregk9.C.NONE, cat));
     }
 
     @Override
@@ -30,7 +28,7 @@ public class CommandKeys extends Feature {
         for (int k = 0; k < N; k++) {
             boolean pressed = false;
             while (keys[k] != null && keys[k].consumeClick()) pressed = true;
-            if (!pressed || mc.screen != null) continue;
+            if (!pressed || de.emregk9.C.screen(mc) != null) continue;
             String c = s("c" + (k + 1), k == 0 ? "/home" : k == 1 ? "/spawn" : "").trim();
             if (c.length() > 1 && c.startsWith("/")) Chat.command(c.substring(1));
             else if (!c.isEmpty()) Chat.say(c);
