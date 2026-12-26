@@ -25,8 +25,9 @@ jobs:
           A="-Pminecraft_version=$MC -Pcompat=$C -Pmc_range=~$C -Pfabric_api_version=$FAPI"
           set +e
           gradle build $A --no-daemon > out.txt 2>&1 || { grep -A8 -E "error:|went wrong|Could not" out.txt | sed 's/^/@@ /'; exit 1; }
+          sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libglx-mesa0 mesa-vulkan-drivers vulkan-tools >/dev/null 2>&1; vulkaninfo --summary 2>&1 | grep -E "deviceName|apiVersion" | sed "s/^/@@V /"
           export LIBGL_ALWAYS_SOFTWARE=1; mkdir -p shots
-          timeout 420 gradle runClientGameTest -Pselftest $A --no-daemon > game.txt 2>&1; echo "@@ RC $?"
+          timeout 300 gradle runClientGameTest -Pselftest $A --no-daemon > game.txt 2>&1; echo "@@ RC $?"
           grep -iE "exception|error|crash|went wrong|at de\.|CHAT" game.txt | grep -viE "ALSA|realms|flite|authlib|OpenAL" | cut -c1-240 | awk '!a[$0]++' | head -70 | sed 's/^/@@ /'
           find . -name "*.png" -path "*screenshots*" | while read f; do cp "$f" shots/$MC-$(basename "$f" | sed 's/^[0-9]*_//'); done; ls shots | sed 's/^/@@S /'
           git config user.name "github-actions"; git config user.email "actions@github.com"
