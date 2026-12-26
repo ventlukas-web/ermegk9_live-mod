@@ -24,8 +24,11 @@ jobs:
           A="-Pminecraft_version=$MC -Pcompat=$C -Pmc_range=~$C -Pfabric_api_version=$FAPI"
           set +e
           gradle build $A --no-daemon > out.txt 2>&1; RC=$?
-          grep -E "error:|symbol:|location:|warning: |BUILD|went wrong|Could not|^\s+(class|method|variable)|required:|found:" out.txt | sed 's#^.*/src/#src/#' | awk '{print "@@ "$0}'
+          grep -A8 -E "error:|symbol:|location:|warning: |BUILD|went wrong|Could not|^\s+(class|method|variable)|required:|found:" out.txt | sed 's#^.*/src/#src/#' | awk '{print "@@ "$0}'
           J=$(find ~/.gradle .gradle -name "minecraft*${MC}*.jar" -size +5M | head -3); echo "JARS $J"
           CP=$(echo $J | tr ' ' ':')
+          F=$(find ~/.gradle -name "fabric-*.jar" -path "*fabric-api*" | tr '\n' ':')
+          for c in net.fabricmc.fabric.api.client.screen.v1.ScreenEvents net.fabricmc.fabric.api.client.screen.v1.Screens net.fabricmc.fabric.api.resource.v1.ResourceLoader net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.command.v2.ClientCommands net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents\$Game; do echo "## $c"; javap -cp "$F:$CP" "$c" 2>&1 | sed 's/^/## /'; done
+          unzip -l $J | grep -E "RenderPipelines|DynamicTexture|lwjgl|/OS.class|Hud.class|SkinTexture" | sed 's/^/## /' | head -20
           for c in $(cat dump.txt); do echo "## $c"; javap -protected -cp "$CP" "$c" 2>&1 | sed 's/^/## /' | head -400; done
           exit $RC
