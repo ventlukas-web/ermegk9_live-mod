@@ -45,6 +45,9 @@ public class Auction extends HudFeature {
     private record Result(String item, String winner, long price) {}
     private final List<Result> history = new ArrayList<>();
     private long totalSold;
+    private long totalMs = 1, bidCount, shownUntil;
+    private String endText = "";
+    private boolean sold;
 
     public Auction() {
         super("auction", "Auktion", "Gebote = Zahlungen an dich · /auction start 500k 2m Elytra", Category.STREAM, true, 0.70f, 0.30f);
@@ -67,6 +70,7 @@ public class Auction extends HudFeature {
         ints("snipeWindow", "Anti-Snipe Fenster", 10, List.of(5, 10, 15, 20), List.of("5 s", "10 s", "15 s", "20 s"));
         ints("snipeTo", "Anti-Snipe Zeit", 15, List.of(10, 15, 20, 30), List.of("10 s", "15 s", "20 s", "30 s"));
         ints("minRaise", "Mindest-Erhöhung", 0, List.of(0, 1000, 10000, 50000, 100000), List.of("keine", "1k", "10k", "50k", "100k"));
+        ints("view", "Anzeige", 0, List.of(0, 1), List.of("Ausführlich", "Kompakt"));
         text("buynow", "Sofortkauf (leer = aus)", "");
         text("reserve", "Mindestpreis (leer = aus)", "");
         action("Item aus Hand", () -> {
@@ -114,7 +118,8 @@ public class Auction extends HudFeature {
         if (startBid < 0) return "Startgebot ungültig (z. B. 500k).";
         if (sec < 10) return "Dauer ungültig (mindestens 10 s, z. B. 2m).";
         this.item = item.trim(); this.startBid = startBid;
-        end = System.currentTimeMillis() + sec * 1000L;
+        totalMs = sec * 1000L; bidCount = 0; shownUntil = 0;
+        end = System.currentTimeMillis() + totalMs;
         bids.clear(); feed.clear(); best = 0; bestName = null;
         java.util.Arrays.fill(said, false);
         paused = false; nextAt = 0; buyNow = 0; reserve = 0;
@@ -194,8 +199,9 @@ public class Auction extends HudFeature {
         if (!active) return; // keine Auktion: Zahlung wird ignoriert
         if (paused) { Chat.info(player + " hat während der Pause " + Payments.fmt(amount) + " gezahlt – wird gezählt."); }
         long total = bids.merge(player, amount, Long::sum);
+        bidCount++;
         feed.add(0, player + " +" + Payments.fmt(amount));
-        while (feed.size() > 4) feed.remove(feed.size() - 1);
+        while (feed.size() > 5) feed.remove(feed.size() - 1);
         if (total >= nextMin() || (player.equals(bestName) && total > best)) {
             boolean newLeader = !player.equals(bestName);
             best = total; bestName = player;
@@ -215,13 +221,16 @@ public class Auction extends HudFeature {
 
     public void extend(int sec) {
         if (!active) { Chat.info("Keine Auktion aktiv."); return; }
-        end += sec * 1000L;
+        end += sec * 1000L; totalMs = Math.max(totalMs, end - System.currentTimeMillis());
         Chat.info("Auktion +" + sec + " s.");
     }
 
     public void finish(boolean cancel) {
         if (!active) { Chat.info("Keine Auktion aktiv."); return; }
         active = false; paused = false;
+        sold = !cancel && bestName != null && !(reserve > 0 && best < reserve);
+        endText = cancel ? "ABGEBROCHEN" : sold ? "VERKAUFT" : bestName == null ? "KEINE GEBOTE" : "MINDESTPREIS NICHT ERREICHT";
+        shownUntil = System.currentTimeMillis() + 10_000;
         if (cancel) {
             say("Auktion abgebrochen: " + item + ". Alle Gebote werden zurückgezahlt.");
             history.add(new Result(item, null, 0));
@@ -290,40 +299,148 @@ public class Auction extends HudFeature {
 
     // ---------------------------------------------------------------- HUD
 
+    private static final int W = 214;
+
     @Override
     protected int[] size(Minecraft mc, Font tr, boolean preview) {
-        if (!active && !preview) return null;
-        int rows = Math.min(3, bids.size());
-        return new int[]{150, 74 + rows * 10 + (feed.isEmpty() ? 0 : 4)};
+        if (!active && System.currentTimeMillis() > shownUntil && !preview) return null;
+        return new int[]{W, board(null, mc, tr)};
     }
 
     @Override
-    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
-        String it = active ? item : "Elytra";
-        long left = active ? Math.max(0, end - System.currentTimeMillis()) : 90_000;
-        long total = active ? Math.max(1, end - System.currentTimeMillis() + 1) : 1;
-        Ui.title(ctx, tr, "AUKTION", 8, 5, w - 14);
-        ctx.text(tr, tr.plainSubstrByWidth(it, w - 16), 8, 19, Gfx.TEXT);
-        String t = Timers.fmtSec((left + 999) / 1000);
-        var big = ctx.pose();
-        big.pushMatrix();
-        big.translate(8, 31);
-        big.scale(2f, 2f);
-        ctx.text(tr, t, 0, 0, left < 10_000 ? Gfx.BAD : Gfx.ACC1);
-        big.popMatrix();
-        Ui.bar(ctx, 8, 50, w - 14, 2, Math.min(1f, left / 120_000f));
-        String bestTxt = bestName == null ? "Start " + Payments.fmt(active ? startBid : 100_000) : Payments.fmt(best) + " · " + bestName;
-        ctx.text(tr, tr.plainSubstrByWidth(bestTxt, w - 16), 8, 56, Gfx.ACC2);
-        ctx.text(tr, "nächstes: " + Payments.fmt(active ? nextMin() : 100_000), 8, 66, Gfx.MUTED, false);
-        List<Map.Entry<String, Long>> top = new ArrayList<>(bids.entrySet());
-        top.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
-        int y = 78;
-        for (int k = 0; k < Math.min(3, top.size()); k++) {
-            var e = top.get(k);
-            String v = Payments.fmt(e.getValue());
-            ctx.text(tr, tr.plainSubstrByWidth((k + 1) + ". " + e.getKey(), w - 20 - tr.width(v)), 8, y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
-            ctx.text(tr, v, w - 6 - tr.width(v), y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
-            y += 10;
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) { board(ctx, mc, tr); }
+
+    private static void left(GuiGraphicsExtractor c, Font tr, String t, int x, int y, int max, int col) {
+        if (c != null) c.text(tr, tr.width(t) > max ? tr.plainSubstrByWidth(t, max - 6) + "…" : t, x, y, col);
+    }
+
+    private static void right(GuiGraphicsExtractor c, Font tr, String t, int x, int y, int col) {
+        if (c != null) c.text(tr, t, x - tr.width(t), y, col);
+    }
+
+    /** Kachel mit kleiner Ueberschrift und Wert. */
+    private static void stat(GuiGraphicsExtractor c, Font tr, int x, int y, int w, String name, String val, int col) {
+        if (c == null) return;
+        Gfx.round(c, x, y, w, 23, 0, 0x18FFFFFF);
+        c.text(tr, tr.plainSubstrByWidth(name, w - 10), x + 6, y + 3, Gfx.MUTED, false);
+        c.text(tr, tr.plainSubstrByWidth(val, w - 10), x + 6, y + 13, col);
+    }
+
+    /** Zeichnet die ganze Tafel und liefert ihre Hoehe; mit c == null wird nur gemessen. */
+    private int board(GuiGraphicsExtractor c, Minecraft mc, Font tr) {
+        long now = System.currentTimeMillis();
+        boolean demo = !active && now > shownUntil, done = !active && !demo, full = i("view", 0) == 0;
+        int x = 10, in = W - 20, r = W - 10, y = 8;
+        long ms = active ? Math.max(0, (paused ? end - pausedAt : end - now)) : demo ? 83_000 : 0;
+        boolean urgent = active && !paused && ms < 10_000;
+
+        // Kopf
+        String chip = demo ? "VORSCHAU" : done ? (sold ? "VERKAUFT" : "ENDE") : paused ? "PAUSE" : urgent ? "LETZTE CHANCE" : "LIVE";
+        int cc = done ? (sold ? Gfx.LIVE : Gfx.BAD) : paused ? Gfx.WAIT : urgent ? Gfx.BAD : Gfx.LIVE;
+        if (c != null) {
+            Ui.gradient(c, tr, "AUKTION", x, y + 1);
+            Ui.chip(c, tr, chip, r - tr.width(chip) - 8, y - 1, cc);
         }
+        y += 15;
+        left(c, tr, demo ? "Elytra" : item, x, y, in, Gfx.TEXT);
+        y += 13;
+
+        // Zeit gross, daneben Hoechstgebot gross
+        String time = done ? "0:00" : Timers.fmtSec((ms + 999) / 1000);
+        long high = demo ? 2_500_000 : bestName == null ? startBid : best;
+        String leader = demo ? "Spieler1" : bestName;
+        if (c != null) {
+            int tc = urgent && (now / 250) % 2 == 0 ? Gfx.TEXT : urgent ? Gfx.BAD : Gfx.ACC1;
+            c.pose().pushMatrix(); c.pose().translate(x, y); c.pose().scale(2f, 2f);
+            c.text(tr, time, 0, 0, tc);
+            c.pose().popMatrix();
+            String hi = "$" + Payments.fmt(high);
+            c.pose().pushMatrix(); c.pose().translate(r - tr.width(hi) * 1.5f, y); c.pose().scale(1.5f, 1.5f);
+            c.text(tr, hi, 0, 0, Gfx.ACC2);
+            c.pose().popMatrix();
+        }
+        String under = leader == null ? "Startgebot" : "von " + leader;
+        right(c, tr, tr.plainSubstrByWidth(under, 110), r, y + 14, leader == null ? Gfx.MUTED : Gfx.TEXT);
+        y += 26;
+        if (c != null) Ui.bar(c, x, y, in, 3, demo ? 0.6f : Math.min(1f, ms / (float) Math.max(1, totalMs)));
+        y += 8;
+
+        if (done) {   // Ergebnis gross in der Mitte
+            if (c != null) {
+                Gfx.roundGrad(c, x, y, in, 20, Gfx.alpha(cc, 0x90), Gfx.alpha(cc, 0x40));
+                String e = sold ? endText + " an " + bestName + " für $" + Payments.fmt(best) : endText;
+                if (tr.width(e) > in - 8) e = tr.plainSubstrByWidth(e, in - 14) + "…";
+                c.text(tr, e, x + (in - tr.width(e)) / 2, y + 6, Gfx.TEXT);
+            }
+            y += 25;
+        }
+
+        // Kennzahlen
+        int third = (in - 8) / 3;
+        long pot = 0;
+        for (long v : bids.values()) pot += v;
+        stat(c, tr, x, y, third, "Nächstes Gebot", "$" + Payments.fmt(demo ? 2_600_000 : nextMin()), Gfx.ACC1);
+        stat(c, tr, x + third + 4, y, third, "Bieter", String.valueOf(demo ? 4 : bids.size()), Gfx.TEXT);
+        stat(c, tr, x + 2 * (third + 4), y, third, "Zahlungen", String.valueOf(demo ? 9 : bidCount), Gfx.TEXT);
+        y += 27;
+        if (full) {
+            stat(c, tr, x, y, third, "Startgebot", "$" + Payments.fmt(demo ? 500_000 : startBid), Gfx.TEXT);
+            stat(c, tr, x + third + 4, y, third, "Eingezahlt", "$" + Payments.fmt(demo ? 5_100_000 : pot), Gfx.TEXT);
+            String snipe = b("antisnipe", true) ? i("snipeWindow", 10) + " → " + i("snipeTo", 15) + " s" : "aus";
+            stat(c, tr, x + 2 * (third + 4), y, third, "Anti-Snipe", snipe, Gfx.TEXT);
+            y += 27;
+            if (buyNow > 0 || reserve > 0) {
+                int half = (in - 4) / 2;
+                stat(c, tr, x, y, half, "Sofortkauf", buyNow > 0 ? "$" + Payments.fmt(buyNow) : "aus", Gfx.ACC2);
+                boolean ok = best >= reserve;
+                stat(c, tr, x + half + 4, y, half, "Mindestpreis", reserve <= 0 ? "keiner" : ok ? "erreicht" : "noch nicht erreicht", reserve <= 0 || ok ? Gfx.LIVE : Gfx.WAIT);
+                y += 27;
+            }
+        }
+
+        // Rangliste mit Balken
+        List<Map.Entry<String, Long>> top = new ArrayList<>((demo ? Map.of("Spieler1", 2_500_000L, "Spieler2", 1_600_000L, "Spieler3", 1_000_000L) : bids).entrySet());
+        top.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+        if (!top.isEmpty()) {
+            left(c, tr, "Rangliste", x, y + 1, in, Gfx.ACC1);
+            y += 12;
+            long max = Math.max(1, top.get(0).getValue());
+            for (int k = 0; k < Math.min(full ? 5 : 3, top.size()); k++) {
+                var e = top.get(k);
+                String v = "$" + Payments.fmt(e.getValue());
+                if (c != null) Gfx.round(c, x, y, Math.max(8, (int) (in * (e.getValue() / (double) max))), 12, 0, Gfx.alpha(k == 0 ? Gfx.ACC1 : Gfx.ACC2, k == 0 ? 0x50 : 0x28));
+                left(c, tr, (k + 1) + ". " + e.getKey(), x + 5, y + 2, in - 16 - tr.width(v), k == 0 ? Gfx.TEXT : Gfx.MUTED);
+                right(c, tr, v, r - 4, y + 2, k == 0 ? Gfx.TEXT : Gfx.MUTED);
+                y += 13;
+            }
+            if (top.size() > (full ? 5 : 3)) { left(c, tr, "+ " + (top.size() - (full ? 5 : 3)) + " weitere", x + 5, y + 1, in, Gfx.MUTED); y += 11; }
+            y += 3;
+        }
+        if (full) {
+            List<String> live = demo ? List.of("Spieler1 +900k", "Spieler2 +600k") : feed;
+            if (!live.isEmpty()) {
+                left(c, tr, "Letzte Gebote", x, y + 1, in, Gfx.ACC1);
+                y += 11;
+                for (int k = 0; k < Math.min(4, live.size()); k++) { left(c, tr, live.get(k), x + 5, y, in - 5, k == 0 ? Gfx.TEXT : Gfx.MUTED); y += 10; }
+                y += 3;
+            }
+            if (!queue.isEmpty()) {
+                left(c, tr, "Danach: " + queue.get(0).item() + (queue.size() > 1 ? "  (+" + (queue.size() - 1) + ")" : ""), x, y, in, Gfx.MUTED);
+                y += 11;
+            }
+            if (totalSold > 0) {
+                left(c, tr, "Bisher verkauft: $" + Payments.fmt(totalSold), x, y, in, Gfx.MUTED);
+                y += 11;
+            }
+        }
+        if (!done) {
+            String me = mc.player == null ? "Name" : mc.player.getName().getString();
+            if (c != null) Gfx.round(c, x, y, in, 14, 0, 0x22FFFFFF);
+            String how = "Mitbieten: /pay " + me + " <Betrag>";
+            if (tr.width(how) > in - 8) how = tr.plainSubstrByWidth(how, in - 12);
+            if (c != null) c.text(tr, how, x + (in - tr.width(how)) / 2, y + 3, Gfx.TEXT);
+            y += 18;
+        }
+        return y + 2;
     }
 }

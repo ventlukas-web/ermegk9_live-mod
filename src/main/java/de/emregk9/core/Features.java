@@ -75,7 +75,7 @@ public final class Features {
         for (HudFeature h : HUDS) if (!h.moved()) order.add(h);
         for (HudFeature h : order) {
             h.drawn = false;
-            if (!h.isOn()) continue;
+            if (!h.isOn() || (!preview && de.emregk9.visual.AntiLeak.hides(h.id))) continue;
             if (h.ownPass() && !preview) continue;
             long t0 = Profiler.begin();
             try {

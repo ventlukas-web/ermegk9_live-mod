@@ -19,6 +19,8 @@ public class TwitchFeature extends Feature {
             if (!ch.isEmpty()) { k.channel = ch; k.save(); }
         }));
         custom(Setting.action("Verbinden", () -> { TwitchChat.clear(); TwitchChat.reconnect(); }));
+        custom(Setting.choice("Prüfen alle", () -> EmreConfig.get().checkSeconds, v -> save(k -> k.checkSeconds = v), List.of(2, 5, 10, 15, 30), List.of("2 s", "5 s", "10 s", "15 s", "30 s")));
+        custom(Setting.action("Neu verbinden", de.emregk9.TwitchChat::reconnect));
         custom(Setting.choice("Zeilen", () -> EmreConfig.get().maxLines, v -> save(k -> k.maxLines = v), List.of(5, 8, 10, 12, 15, 20), List.of("5", "8", "10", "12", "15", "20")));
         custom(Setting.choice("Breite", () -> EmreConfig.get().width, v -> save(k -> k.width = v), List.of(180, 220, 260, 320, 380), List.of("180", "220", "260", "320", "380")));
         custom(Setting.choice("Größe", () -> EmreConfig.get().scale, v -> save(k -> k.scale = v), List.of(0.75f, 1.0f, 1.25f, 1.5f), List.of("75 %", "100 %", "125 %", "150 %")));

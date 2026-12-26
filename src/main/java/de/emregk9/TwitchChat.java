@@ -59,7 +59,7 @@ public final class TwitchChat {
         });
         ex.scheduleWithFixedDelay(() -> {
             try { ensure(); } catch (Throwable ignored) {}
-        }, 1, 2, TimeUnit.SECONDS);
+        }, 1, 1, TimeUnit.SECONDS);
     }
 
     // ---------------------------------------------------------------- Nachrichten
@@ -118,6 +118,14 @@ public final class TwitchChat {
         }
     }
 
+    private static volatile long lastRx, lastPing, openedAt;
+    private static java.util.concurrent.CompletableFuture<?> out = java.util.concurrent.CompletableFuture.completedFuture(null);
+
+    /** Nacheinander senden: der Java-WebSocket verwirft sonst Nachrichten, solange die vorige noch laeuft. */
+    private static synchronized void send(WebSocket w, String line) {
+        out = out.handle((a, b) -> null).thenCompose(x -> w == ws ? w.sendText(line, true) : java.util.concurrent.CompletableFuture.completedFuture(w));
+    }
+
     private static void ensure() {
         EmreConfig c = EmreConfig.get();
         String ch = EmreConfig.normalizeChannel(c.channel);
@@ -127,6 +135,16 @@ public final class TwitchChat {
             return;
         }
         if (ws != null && !ch.equals(connectedTo)) close("switch");
+        long t = System.currentTimeMillis();
+        if (connecting && t - lastAttempt > 15_000) connecting = false; // Aufbau haengt
+        WebSocket cur = ws;
+        if (cur != null) {
+            // Alle paar Sekunden bei Twitch nachfragen; keine Antwort = Verbindung ist tot -> neu verbinden
+            long every = Math.max(2, c.checkSeconds) * 1000L;
+            boolean dead = t - lastRx > every + 8000, notJoined = state != State.CONNECTED && t - openedAt > 10_000;
+            if (dead || notJoined || cur.isOutputClosed() || cur.isInputClosed()) { close("tot"); state = State.CONNECTING; lastAttempt = 0; }
+            else if (t - lastPing >= every) { lastPing = t; send(cur, "PING :emregk9"); }
+        }
         if (ws != null || connecting) return;
 
         long now = System.currentTimeMillis();
@@ -142,18 +160,20 @@ public final class TwitchChat {
 
                 @Override
                 public void onOpen(WebSocket w) {
-                    w.sendText("CAP REQ :twitch.tv/tags twitch.tv/commands", true);
-                    w.sendText("PASS SCHMOOPIIE", true);
-                    w.sendText("NICK justinfan" + (10000 + (int) (Math.random() * 80000)), true);
-                    w.sendText("JOIN #" + channel, true);
                     ws = w;
                     connectedTo = channel;
                     connecting = false;
+                    openedAt = lastRx = lastPing = System.currentTimeMillis();
+                    send(w, "CAP REQ :twitch.tv/tags twitch.tv/commands");
+                    send(w, "PASS SCHMOOPIIE");
+                    send(w, "NICK justinfan" + (10000 + (int) (Math.random() * 80000)));
+                    send(w, "JOIN #" + channel);
                     w.request(1);
                 }
 
                 @Override
                 public CompletionStage<?> onText(WebSocket w, CharSequence data, boolean last) {
+                    lastRx = System.currentTimeMillis();
                     buf.append(data);
                     if (last) {
                         String all = buf.toString();
@@ -224,7 +244,7 @@ public final class TwitchChat {
         Map<String, String> tags = parseTags(rawTags);
 
         switch (cmd) {
-            case "PING" -> w.sendText("PONG :" + (trailing == null ? "tmi.twitch.tv" : trailing), true);
+            case "PING" -> send(w, "PONG :" + (trailing == null ? "tmi.twitch.tv" : trailing));
             case "JOIN" -> {
                 if (prefix.startsWith("justinfan")) {
                     state = State.CONNECTED;

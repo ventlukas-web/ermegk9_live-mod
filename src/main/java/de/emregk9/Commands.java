@@ -35,9 +35,18 @@ final class Commands {
 
     private static int ok(String msg) { if (msg != null) Chat.info(msg); return 1; }
 
+    private static int light() {
+        boolean on = !EmreClient.light();
+        Store.put("_light", "on", on);
+        Store.saveNow();
+        return ok(on ? "Light-Modus an: alle HUDs sind ausgeblendet. Nochmal /emre light zeigt sie wieder." : "Light-Modus aus: deine HUDs sind wieder da.");
+    }
+
     static void register(CommandDispatcher<FabricClientCommandSource> d) {
         d.register(literal("emre")
             .executes(c -> { Screens.open(MenuScreen::new); return 1; })
+            .then(literal("light").executes(c -> light()))
+            .then(literal("lite").executes(c -> light()))
             .then(literal("hud").executes(c -> { Screens.open(HudEditorScreen::new); return 1; }))
             .then(literal("tasten").executes(c -> { Screens.open(de.emregk9.ui.KeysScreen::new); return 1; }))
             .then(literal("anleitung").executes(c -> { Screens.open(de.emregk9.ui.TutorialScreen::new); return 1; }))
