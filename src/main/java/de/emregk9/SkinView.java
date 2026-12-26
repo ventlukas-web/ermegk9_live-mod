@@ -47,7 +47,6 @@ public final class SkinView {
                 URI url = URI.create(skin.get("url").getAsString().replace("http://", "https://"));
                 if (!"textures.minecraft.net".equals(url.getHost())) return;
                 byte[] png = http.send(req(url.toString()), HttpResponse.BodyHandlers.ofByteArray()).body();
-                de.emregk9.visual.EmreTotem.skinLoaded(png, sl);
                 MinecraftClient mc = MinecraftClient.getInstance();
                 mc.execute(() -> {
                     try {

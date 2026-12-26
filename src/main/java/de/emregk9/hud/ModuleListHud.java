@@ -16,7 +16,7 @@ public class ModuleListHud extends HudFeature {
     private List<String> cache = new ArrayList<>();
 
     public ModuleListHud() {
-        super("modlist", "Modul-Liste", "Zeigt alle eingeschalteten Features.", true, 0.86f, 0.10f);
+        super("modlist", "Modul-Liste", "Zeigt alle eingeschalteten Features.", false, 0.86f, 0.10f);
         bool("huds", "HUDs mitzählen", false);
     }
 

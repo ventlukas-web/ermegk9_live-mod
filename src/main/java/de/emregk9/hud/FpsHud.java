@@ -8,7 +8,7 @@ import java.util.List;
 
 public class FpsHud extends RowsHud {
     public FpsHud() {
-        super("fps", "FPS", "Bilder pro Sekunde, optional Ping.", true, 0.01f, 0.46f);
+        super("fps", "FPS", "Bilder pro Sekunde, optional Ping.", false, 0.01f, 0.46f);
         bool("ping", "Ping anzeigen", true);
     }
 
