@@ -4,7 +4,7 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.HudFeature;
 import de.emregk9.core.Ui;
-import net.fabricmc.fabric.api.de.emregk9.C.screen(client).v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
