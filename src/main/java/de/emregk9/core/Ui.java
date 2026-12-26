@@ -20,7 +20,6 @@ public final class Ui {
     /** Ueberschrift einer Karte: Theme-Farbe, fett, mit feiner Verlaufslinie darunter. */
     public static void title(DrawContext ctx, TextRenderer tr, String t, int x, int y, int w) {
         ctx.drawTextWithShadow(tr, Text.literal(t).styled(s -> s.withBold(true)), x, y, Gfx.ACC1);
-        Gfx.hgrad(ctx, x, y + 10, x + w, y + 11, Gfx.alpha(Gfx.ACC1, 0xB0), Gfx.alpha(Gfx.ACC2, 0));
     }
 
     /** Text mit Farbverlauf (Theme-Farbe 1 -> 2). */
@@ -45,11 +44,12 @@ public final class Ui {
 
     /** Kachel-Button im Menue-Look. accent = Verlauf; hover = hellerer Grund + Theme-Rand. */
     public static void tile(DrawContext ctx, int x, int y, int w, int h, boolean hover, boolean accent) {
+        if (Gfx.vanilla()) { Gfx.vanillaButton(ctx, x, y, w, h, hover || accent, true); return; }
         if (accent) {
             Gfx.roundGrad(ctx, x, y, w, h, hover ? Gfx.lerp(Gfx.ACC1, 0xFFFFFFFF, 0.15f) : Gfx.ACC1, Gfx.ACC2);
             return;
         }
-        Gfx.box(ctx, x, y, w, h, hover ? Gfx.TILE_HOVER : Gfx.TILE, hover ? Gfx.ACC1 : Gfx.LINE);
+        Gfx.box(ctx, x, y, w, h, hover ? Gfx.TILE_HOVER : Gfx.TILE, hover ? Gfx.alpha(Gfx.ACC1, 0x70) : 0);
     }
 
     /** Waagrechter Fortschrittsbalken 0..1 im Verlauf. */

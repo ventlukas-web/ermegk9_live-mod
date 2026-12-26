@@ -26,7 +26,7 @@ public class Watermark extends HudFeature {
     public void init() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) ->
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
-                if (!isOn() || !b("menus", true)) return;
+                if (!isOn() || Gfx.vanilla() || !b("menus", true)) return;
                 if (s instanceof de.emregk9.ui.JScreen) return; // eigene Screens haben schon das Logo
                 TextRenderer tr = client.textRenderer;
                 String t = "EMREGK9";

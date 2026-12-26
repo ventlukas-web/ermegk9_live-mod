@@ -16,6 +16,7 @@ Am Anfang ist nur der Twitch-Chat eingeschaltet, alle anderen HUDs sind aus.
 | Stream | Auktion, Giveaway mit Glücksrad, Spenden & Top-Spender, Werbung |
 | Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse über alle Mods (`/laganalyse`), FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
 | Commands | Alle Befehle ansehen, anpassen und ausführen |
+| Stil | Zwei Schalter oben im Menü: Vanilla oder Emre Style |
 | Themes | 30 Farbschemas und eigene Farben |
 | Musik / Server | Spotify, Beitreten-Button |
 

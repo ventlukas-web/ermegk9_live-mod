@@ -108,7 +108,7 @@ public abstract class JScreen extends Screen {
         if (st == GHOST) {
             if (hover) Gfx.round(ctx, x, y, bw, bh, 0, Gfx.TILE_HOVER);
         } else Ui.tile(ctx, x, y, bw, bh, hover, st == ACCENT);
-        int col = st == ACCENT ? 0xFF1A1016 : Gfx.TEXT;
+        int col = st == ACCENT && !Gfx.vanilla() ? 0xFF1A1016 : st == ACCENT ? 0xFFFFFFA0 : Gfx.TEXT;
         String shown = textRenderer.getWidth(label) > bw - 6 ? textRenderer.trimToWidth(label, bw - 10) + "…" : label;
         ctx.drawText(textRenderer, shown, x + (bw - textRenderer.getWidth(shown)) / 2, y + (bh - 8) / 2, col, false);
     }

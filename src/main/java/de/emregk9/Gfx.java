@@ -15,7 +15,7 @@ public final class Gfx {
     public static int TILE = 0xFF241A20;
     public static int TILE_HOVER = 0xFF30232B;
     public static int OFF = 0xFF3A2E35;
-    public static final int LINE = 0x22FFFFFF;
+    public static final int LINE = 0x0EFFFFFF;
     public static int TEXT = 0xFFFFF0F6;
     public static int MUTED = 0xFFB89AA8;
     private static EmreTheme applied;
@@ -47,8 +47,21 @@ public final class Gfx {
     /** Kennung, damit gecachte Chat-Zeilen beim Theme-Wechsel neu gebaut werden. */
     public static int themeKey() { return applied == null ? 0 : applied.hashCode(); }
 
+    public static boolean vanilla() { return EmreConfig.get().vanilla; }
+
+    /** Knopf wie im normalen Minecraft: graue Flaeche, helle Kante oben, dunkle unten, weisser Rand bei Hover. */
+    public static void vanillaButton(DrawContext c, int x, int y, int w, int h, boolean hover, boolean active) {
+        c.fill(x, y, x + w, y + h, hover ? 0xFFFFFFFF : 0xFF000000);
+        c.fill(x + 1, y + 1, x + w - 1, y + h - 1, active ? 0xFF6F6F6F : 0xFF2C2C2C);
+        if (!active) return;
+        c.fill(x + 1, y + 1, x + w - 1, y + 2, 0xFFAAAAAA);
+        c.fill(x + 1, y + 1, x + 2, y + h - 1, 0xFFAAAAAA);
+        c.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, 0xFF565656);
+    }
+
     /** Eckenradius aus den Design-Einstellungen (0 = eckig). */
     public static int R() {
+        if (vanilla()) return 0;
         try { return Math.max(0, Math.min(16, EmreConfig.get().radius)); } catch (Throwable t) { return 4; }
     }
 
@@ -153,11 +166,33 @@ public final class Gfx {
         if (border != 0) outline(c, x, y, w, h, border);
     }
 
-    /** Senkrechte Akzent-Leiste links, beginnt/endet unterhalb der Rundung. */
-    public static void sideBar(DrawContext c, int x, int y, int h, int top, int bottom) {
-        int pad = Math.max(1, clampR(R(), h, h));
-        if (h - 2 * pad < 4) pad = Math.max(1, h / 2 - 3);
-        c.fillGradient(x, y + pad, x + 2, y + h - pad, top, bottom);
+    /** Frueher eine Akzentleiste am Rand; bewusst leer, damit alles ruhig und sauber aussieht. */
+    public static void sideBar(DrawContext c, int x, int y, int h, int top, int bottom) {}
+
+    private static final java.util.Map<Integer, int[]> GLOW = new java.util.HashMap<>();
+
+    /** Weicher Lichtkreis ohne sichtbare Ringe: die Deckkraft faellt in 1/255-Schritten nach aussen ab. */
+    public static void glow(DrawContext c, float cx, float cy, int r, int col, int strength) {
+        int[] runs = GLOW.computeIfAbsent(r * 256 + strength, k -> {
+            java.util.ArrayList<Integer> l = new java.util.ArrayList<>();
+            int step = r > 40 ? 2 : 1;
+            for (int y = -r; y < r; y += step) {
+                int from = -r, last = 0;
+                for (int x = -r; x <= r; x += step) {
+                    double d = Math.min(1, Math.hypot(x + step / 2.0, y + step / 2.0) / r), f = 1 - d;
+                    int a = x >= r ? 0 : (int) Math.round(strength * f * f * (3 - 2 * f));
+                    if (a != last) {
+                        if (last > 0) { l.add(from); l.add(y); l.add(x); l.add(y + step); l.add(last); }
+                        from = x; last = a;
+                    }
+                }
+            }
+            return l.stream().mapToInt(Integer::intValue).toArray();
+        });
+        c.getMatrices().pushMatrix();
+        c.getMatrices().translate(cx, cy);
+        for (int i = 0; i < runs.length; i += 5) c.fill(runs[i], runs[i + 1], runs[i + 2], runs[i + 3], alpha(col, runs[i + 4]));
+        c.getMatrices().popMatrix();
     }
 
     /** Eckiger Schalter im Sunset-Look (16 x 8). */

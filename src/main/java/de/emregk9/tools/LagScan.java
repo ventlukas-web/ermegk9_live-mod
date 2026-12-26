@@ -40,7 +40,7 @@ public final class LagScan {
         Map<String, String> map = new HashMap<>();
         for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
             String id = m.getMetadata().getId();
-            if (id.equals("minecraft") || id.equals("java")) continue;
+            if (id.equals("minecraft") || id.equals("java") || id.equals("fabricloader") || id.startsWith("mixinextras") || id.startsWith("fabric-")) continue; // Fabric reicht nur durch
             String name = owner(m);
             for (Path root : m.getRootPaths()) {
                 try (Stream<Path> w = Files.walk(root)) {
@@ -61,7 +61,7 @@ public final class LagScan {
         Matcher m = MIXIN.matcher(e.getMethodName());
         if (m.find()) {
             var c = FabricLoader.getInstance().getModContainer(m.group(1));
-            if (c.isPresent() && !m.group(1).equals("minecraft")) return owner(c.get());
+            if (c.isPresent() && !m.group(1).equals("minecraft") && !m.group(1).startsWith("fabric")) return owner(c.get());
         }
         String c = e.getClassName();
         int i = c.lastIndexOf('.');
@@ -108,7 +108,7 @@ public final class LagScan {
             if (idle(st)) wait++;
             else {
                 String mod = null;
-                for (StackTraceElement e : st) if ((mod = modOf(e, pk)) != null) break;
+                for (int i = 0; i < Math.min(24, st.length); i++) if ((mod = modOf(st[i], pk)) != null) break; // nur nah am laufenden Code
                 if (mod == null) vanilla++; else hits.merge(mod, 1, Integer::sum);
             }
             Thread.sleep(6);

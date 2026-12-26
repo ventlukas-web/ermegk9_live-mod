@@ -100,6 +100,7 @@ public class EmreClient implements ClientModInitializer {
         Features.add(new de.emregk9.visual.Zoom());
         Features.add(new de.emregk9.visual.Crosshair());
         Features.add(new de.emregk9.visual.HitEffects());
+        Features.add(new de.emregk9.visual.CursorGlow());
         Features.add(new de.emregk9.visual.ParticleFilter());
         Features.add(new Watermark());
         Features.add(new de.emregk9.visual.MenuDesign());

@@ -30,7 +30,7 @@ public class MenuDesign extends Feature {
     @Override public boolean listed() { return false; }
 
     private static boolean on(String key) {
-        try { return self != null && self.isOn() && Store.bool(self.id, key, true); } catch (Throwable t) { return false; }
+        try { return self != null && !Gfx.vanilla() && self.isOn() && Store.bool(self.id, key, true); } catch (Throwable t) { return false; }
     }
 
     public static boolean buttons() { return on("buttons"); }
@@ -48,7 +48,6 @@ public class MenuDesign extends Feature {
         boolean hover = w.active && (w.isHovered() || w.isFocused());
         if (!w.active) Gfx.box(ctx, x, y, bw, bh, Gfx.alpha(0xFF000000 | Gfx.BG, 0xC0), Gfx.LINE);
         else Ui.tile(ctx, x, y, bw, bh, hover, false);
-        if (hover) Gfx.sideBar(ctx, x + 1, y, bh, Gfx.ACC1, Gfx.ACC2);
         label(ctx, mc.textRenderer, w.getMessage(), x, y, bw, bh, w.active ? Gfx.TEXT : Gfx.alpha(Gfx.MUTED, 0xA0));
     }
 
@@ -85,15 +84,13 @@ public class MenuDesign extends Feature {
         ctx.fillGradient(0, 0, w, h, Gfx.alpha(top, alpha), Gfx.alpha(bottom, alpha));
         if (alpha < 200) return; // ueber der Welt nur getoent
         double t = System.currentTimeMillis() / 1000.0;
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 3; i++) {
             double px = (0.15 + 0.7 * hash(i)) * w + Math.sin(t * 0.07 + i * 1.7) * w * 0.08;
             double py = (0.15 + 0.7 * hash(i + 20)) * h + Math.cos(t * 0.05 + i * 2.3) * h * 0.08;
-            float r = (float) (Math.min(w, h) * (0.12 + 0.12 * hash(i + 40)));
-            int col = Gfx.lerp(Gfx.ACC1, Gfx.ACC2, (float) hash(i + 60));
-            for (int k = 4; k >= 1; k--) disc(ctx, (float) px, (float) py, r * k / 4f, Gfx.alpha(col, 7 + (4 - k) * 3));
+            Gfx.glow(ctx, (float) px, (float) py, (int) (Math.min(w, h) * (0.35 + 0.12 * hash(i + 40))), Gfx.lerp(Gfx.ACC1, Gfx.ACC2, (float) hash(i + 60)), 26);
         }
-        // feine Punkte
-        for (int i = 0; i < 160; i++) {
+        // wenige feine Punkte
+        for (int i = 0; i < 36; i++) {
             int px = (int) (hash(i + 1000) * w + Math.sin(t * 0.4 + i) * 3), py = (int) ((hash(i + 2000) * h - t * (4 + 10 * hash(i + 3000))) % h);
             if (py < 0) py += h;
             int col = Gfx.lerp(Gfx.ACC1, Gfx.ACC2, (float) hash(i + 4000));
@@ -111,15 +108,6 @@ public class MenuDesign extends Feature {
     }
 
     private static double hash(int i) { long x = i * 2654435761L; x ^= x >>> 13; return (x & 0xFFFF) / 65535.0; }
-
-    private static void disc(DrawContext ctx, float cx, float cy, float r, int col) {
-        int ri = Math.max(1, Math.round(r)), step = Math.max(1, ri / 40);
-        for (int dy = -ri; dy < ri; dy += step) {
-            double yy = dy + step / 2.0;
-            int half = (int) Math.round(Math.sqrt(Math.max(0, r * r - yy * yy)));
-            if (half > 0) ctx.fill(Math.round(cx) - half, Math.round(cy) + dy, Math.round(cx) + half, Math.round(cy) + dy + step, col);
-        }
-    }
 
     // ---------------------------------------------------------------- Ladebildschirm
 
