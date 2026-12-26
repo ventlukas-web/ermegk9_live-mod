@@ -117,7 +117,7 @@ public class MenuScreen extends JScreen {
             query = v; sel = null; cardPage = 0; setPage = 0; typing = true;
             rebuildWidgets();
         });
-        search.setHint(Component.literal("Suchen …"));
+        search.setHint(Component.literal("Suchen …").withStyle(st -> st.withColor(Gfx.MUTED & 0xFFFFFF)));
         if (typing) { typing = false; setFocused(search); }
 
         if (cat == Category.THEMES && !searching()) { buildThemes(); return; }
