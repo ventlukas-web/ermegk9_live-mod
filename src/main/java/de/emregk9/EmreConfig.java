@@ -46,6 +46,8 @@ public class EmreConfig {
 
     /** Eckenradius fuer das ganze Design: 0 = eckig ... 8 = sehr rund. */
     public int radius = 6;
+    /** Deckkraft des Menues in Prozent. */
+    public int menuOpacity = 55;
 
     /** Theme-ID (siehe EmreTheme), "custom" = eigene Farben. */
     public String theme = "emre";
@@ -75,6 +77,7 @@ public class EmreConfig {
         if (customAcc1 == null) customAcc1 = "#FFCF5C";
         if (customAcc2 == null) customAcc2 = "#FFB8DE";
         channel = normalizeChannel(channel);
+        menuOpacity = Math.max(20, Math.min(100, menuOpacity));
         width = Math.max(140, Math.min(400, width));
         scale = Math.max(0.5f, Math.min(2.0f, scale));
         maxLines = Math.max(3, Math.min(30, maxLines));

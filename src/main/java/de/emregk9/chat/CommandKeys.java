@@ -15,8 +15,8 @@ public class CommandKeys extends Feature {
     private final KeyBinding[] keys = new KeyBinding[N];
 
     public CommandKeys() {
-        super("cmdkeys", "Befehls-Tasten", "Befehle auf Tasten legen (Tasten: Optionen > Steuerung).", Category.CHAT, true);
-        for (int k = 1; k <= N; k++) text("c" + k, "Befehl " + k, k == 1 ? "/home" : k == 2 ? "/spawn" : "");
+        super("cmdkeys", "Autotext", "Text oder Befehl per Taste senden (Tasten: Optionen > Steuerung).", Category.CHAT, true);
+        for (int k = 1; k <= N; k++) text("c" + k, "Text " + k, k == 1 ? "/home" : k == 2 ? "/spawn" : "");
     }
 
     /** Wird mit der Tasten-Kategorie aus EmreClient aufgerufen. */

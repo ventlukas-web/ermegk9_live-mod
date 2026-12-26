@@ -30,10 +30,26 @@ public class MenuScreen extends JScreen {
     private static int cardPage, setPage;
 
     private int sideW = 92, detW, gridX, gridW, top = 30, bottom;
+    /** Lage und Groesse des Menue-Fensters (deckt nicht den ganzen Bildschirm ab). */
+    private int ox, oy, pw, ph, right;
     private final List<int[]> cards = new ArrayList<>();        // {x, y, w, h, index}
     private List<Feature> shown = new ArrayList<>();
     private final List<Object[]> setRows = new ArrayList<>();  // {Setting, x, y, w}
     private int perPageCards, sideEnd;
+    /** Suchtext; solange er nicht leer ist, zeigt die Mitte Treffer aus allen Bereichen. */
+    private static String query = "";
+    private boolean typing;
+
+    private static boolean searching() { return !query.isBlank(); }
+
+    private static boolean matches(Feature f) {
+        for (String w : query.toLowerCase().trim().split("\\s+")) {
+            boolean hit = (f.name + " " + f.desc + " " + f.category.label).toLowerCase().contains(w);
+            for (Setting x : f.settings()) if (!hit) hit = x.label.toLowerCase().contains(w);
+            if (!hit) return false;
+        }
+        return true;
+    }
 
     public MenuScreen(Screen parent) { super("EmreGK9", parent); }
 
@@ -46,33 +62,46 @@ public class MenuScreen extends JScreen {
     @Override
     protected void build() {
         cards.clear(); setRows.clear();
-        bottom = height - 10;
-        detW = width < 560 ? 150 : 176;
-        gridX = 10 + sideW + 8;
-        gridW = width - gridX - detW - 18;
-        if (gridW < 110) { detW = Math.max(120, width - gridX - 18 - 110); gridW = Math.max(60, width - gridX - detW - 18); }
+        pw = Math.min(width, Math.max(390, Math.min(620, width * 72 / 100)));
+        ph = Math.min(height, Math.max(216, Math.min(340, height * 75 / 100)));
+        ox = (width - pw) / 2; oy = (height - ph) / 2; right = ox + pw;
+        top = oy + 30;
+        bottom = oy + ph - 10;
+        detW = pw < 560 ? 150 : 176;
+        gridX = ox + 10 + sideW + 8;
+        gridW = right - gridX - detW - 18;
+        if (gridW < 110) { detW = Math.max(120, right - gridX - 18 - 110); gridW = Math.max(60, right - gridX - detW - 18); }
 
         // Bereiche
         int y = top + 4;
         int n = Category.values().length;
-        int avail = (bottom - 94) - y;                       // Platz bis zu den unteren Knoepfen
+        int avail = (bottom - 66) - y;                       // Platz bis zu den unteren Knoepfen
         int step = Math.max(12, Math.min(21, avail / n)), bh = Math.max(10, step - 3);
         for (Category c : Category.values()) {
-            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; clearAndInit(); }, 14, y, sideW - 8, bh,
-                () -> cat == c ? ACCENT : GHOST);
+            button(() -> c.label, () -> { cat = c; query = ""; sel = null; cardPage = 0; setPage = 0; clearAndInit(); }, ox + 14, y, sideW - 8, bh,
+                () -> cat == c && !searching() ? ACCENT : GHOST);
             y += step;
         }
         sideEnd = y;
-        button("Anleitung", () -> Screens.open(TutorialScreen::new), 14, bottom - 90, sideW - 8, 18, PLAIN);
-        button("Tasten", () -> Screens.open(KeysScreen::new), 14, bottom - 68, sideW - 8, 18, PLAIN);
-        button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), 14, bottom - 46, sideW - 8, 18, PLAIN);
-        button("Fertig", this::close, 14, bottom - 24, sideW - 8, 18, ACCENT);
+        button("Anleitung", () -> Screens.open(TutorialScreen::new), ox + 14, bottom - 62, sideW - 8, 14, PLAIN);
+        button("Tasten", () -> Screens.open(KeysScreen::new), ox + 14, bottom - 46, sideW - 8, 14, PLAIN);
+        button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), ox + 14, bottom - 30, sideW - 8, 14, PLAIN);
+        button("Fertig", this::close, ox + 14, bottom - 14, sideW - 8, 14, ACCENT);
 
-        if (cat == Category.THEMES) { buildThemes(); return; }
+        // Suche ganz oben
+        var search = field(right - detW - 10, oy + 7, detW, 18, query, 40, v -> {
+            if (v.equals(query)) return;
+            query = v; sel = null; cardPage = 0; setPage = 0; typing = true;
+            clearAndInit();
+        });
+        search.setPlaceholder(Text.literal("Suchen …"));
+        if (typing) { typing = false; setFocused(search); }
+
+        if (cat == Category.THEMES && !searching()) { buildThemes(); return; }
 
         // Schnellzugriff im Bereich Tools: die Fenster direkt oeffnen
         int qTop = 0;
-        if (cat == Category.TOOLS) {
+        if (cat == Category.TOOLS && !searching()) {
             String[] ql = {"Rechner", "Notizen", "Timer & Stoppuhr"};
             Runnable[] qa = {() -> Screens.open(CalculatorScreen::new), () -> Screens.open(NotesScreen::new), () -> Screens.open(TimerScreen::new)};
             int qw = (gridW - 8) / 3;
@@ -82,7 +111,11 @@ public class MenuScreen extends JScreen {
 
         // Feature-Karten
         shown = Features.in(cat);
-        if (sel == null || sel.category != cat) sel = shown.isEmpty() ? null : shown.get(0);
+        if (searching()) {
+            shown = new ArrayList<>();
+            for (Feature f : Features.all()) if (matches(f)) shown.add(f);
+        }
+        if (sel == null || !shown.contains(sel)) sel = shown.isEmpty() ? null : shown.get(0);
         int cw = 148, ch = 34, gap = 6;
         int cols = Math.max(1, (gridW + gap) / (cw + gap));
         cw = (gridW - (cols - 1) * gap) / cols;
@@ -117,7 +150,7 @@ public class MenuScreen extends JScreen {
     private static int rowHeight(Setting s) { return s.kind == Setting.Kind.TEXT ? 32 : 22; }
 
     private void buildSettings(Feature f) {
-        int x = width - detW - 10, w = detW - 12, y0 = top + 4 + 40, maxY = bottom - 24;
+        int x = right - detW - 10, w = detW - 12, y0 = top + 4 + 40, maxY = bottom - 24;
         List<Setting> ss = f.settings();
         // Seiten anhand der echten Zeilenhoehen bilden
         List<Integer> starts = new ArrayList<>();
@@ -176,7 +209,7 @@ public class MenuScreen extends JScreen {
             ButtonWidget b = button(() -> "", () -> { EmreConfig c = EmreConfig.get(); c.theme = t.id(); c.save(); }, cx, cy, cw, ch, () -> GHOST);
             b.setMessage(Text.literal(t.name()));
         }
-        int x = width - detW - 10, w = detW - 12, y = top + 4 + 40;
+        int x = right - detW - 10, w = detW - 12, y = top + 4 + 40;
         EmreConfig c = EmreConfig.get();
         field(x + 6, y, w, 18, c.customAcc1, 7, v -> { EmreConfig k = EmreConfig.get(); k.customAcc1 = v; k.save(); })
             .setPlaceholder(Text.literal("Farbe 1 #FFCF5C"));
@@ -201,31 +234,55 @@ public class MenuScreen extends JScreen {
             k.radius = radii[(i + 1) % radii.length];
             k.save();
         }, x + 6, y + 78, w, 18, () -> PLAIN);
+        button(() -> "Deckkraft: " + EmreConfig.get().menuOpacity + " %", () -> {
+            EmreConfig k = EmreConfig.get();
+            int[] o = {40, 55, 70, 85, 100};
+            int i = 1;
+            for (int j = 0; j < o.length; j++) if (o[j] == k.menuOpacity) i = j;
+            k.menuOpacity = o[(i + 1) % o.length];
+            k.save();
+        }, x + 6, y + 100, w, 18, () -> PLAIN);
     }
 
     // ---------------------------------------------------------------- Zeichnen
 
+    /** Fenster, durch das man das Spiel noch sieht (Deckkraft unter Themes). */
+    private void glassPanel(DrawContext ctx) {
+        int a = EmreConfig.get().menuOpacity * 255 / 100;
+        Gfx.round(ctx, ox + 6, oy + 6, pw - 12, ph - 12, 0, Gfx.alpha(Gfx.BG, a));
+        Gfx.sideBar(ctx, ox + 6, oy + 6, ph - 12, Gfx.ACC1, Gfx.ACC2);
+        Gfx.glass(a);
+    }
+
+    @Override protected int dim() { return 0; }
+
+    @Override
+    public void close() {
+        Store.saveNow();
+        super.close();
+    }
+
     @Override
     protected void background(DrawContext ctx, int mx, int my) {
-        panel(ctx, 6, 6, width - 12, height - 12);
-        ctx.fill(10 + sideW, top, 11 + sideW, bottom, Gfx.LINE);
-        int dx = width - detW - 10;
+        glassPanel(ctx);
+        ctx.fill(ox + 10 + sideW, top, ox + 11 + sideW, bottom, Gfx.LINE);
+        int dx = right - detW - 10;
         Gfx.box(ctx, dx, top, detW, bottom - top, Gfx.TILE, Gfx.LINE);
     }
 
     @Override
     protected void foreground(DrawContext ctx, int mx, int my, float delta) {
         int headW = SkinView.ready() ? 16 : 0;
-        if (headW > 0) SkinView.head(ctx, 14, 9, 14);
-        logo(ctx, 14 + headW, 14);
+        if (headW > 0) SkinView.head(ctx, ox + 14, oy + 9, 14);
+        logo(ctx, ox + 14 + headW, oy + 14);
         drawSkin(ctx);
         String st = TwitchChat.state == TwitchChat.State.CONNECTED ? "LIVE" : null;
-        if (st != null) de.emregk9.core.Ui.chip(ctx, textRenderer, st, width - 52, 12, Gfx.LIVE);
-        int subX = 14 + headW + logoW() + 8;
-        ctx.drawText(textRenderer, textRenderer.trimToWidth("by emregk9_live · " + cat.label, Math.max(0, width - 64 - subX)), subX, 14, Gfx.MUTED, false);
-        Gfx.hgrad(ctx, 14, 25, width - 14, 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
+        if (st != null) de.emregk9.core.Ui.chip(ctx, textRenderer, st, right - detW - 48, oy + 12, Gfx.LIVE);
+        int subX = ox + 14 + headW + logoW() + 8;
+        ctx.drawText(textRenderer, textRenderer.trimToWidth((searching() ? "Suche" : cat.label), Math.max(0, right - detW - 54 - subX)), subX, oy + 14, Gfx.MUTED, false);
+        Gfx.hgrad(ctx, ox + 14, oy + 25, right - 14, oy + 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
-        if (cat == Category.THEMES) { drawThemes(ctx, mx, my); return; }
+        if (cat == Category.THEMES && !searching()) { drawThemes(ctx, mx, my); return; }
 
         for (int[] c : cards) {
             Feature f = shown.get(c[4]);
@@ -242,10 +299,10 @@ public class MenuScreen extends JScreen {
             if (f.hasToggle()) Gfx.toggle(ctx, c[0] + c[2] - 24, c[1] + (c[3] - 8) / 2, f.isOn());
             else ctx.drawText(textRenderer, "›", c[0] + c[2] - 12, c[1] + 13, Gfx.ACC2, false);
         }
-        if (shown.isEmpty()) ctx.drawText(textRenderer, "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
+        if (shown.isEmpty()) ctx.drawText(textRenderer, searching() ? "Nichts gefunden." : "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
 
         // Einstellungs-Spalte
-        int dx = width - detW - 10;
+        int dx = right - detW - 10;
         if (sel != null) {
             String tn = sel.name;
             while (tn.length() > 1 && textRenderer.getWidth(Text.literal(tn).styled(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
@@ -274,10 +331,10 @@ public class MenuScreen extends JScreen {
     /** emregk9_live als Figur im freien Platz unter den Bereichen (nur wenn genug Platz ist). */
     private void drawSkin(DrawContext ctx) {
         if (!SkinView.ready()) return;
-        int free = (bottom - 94) - sideEnd;
+        int free = (bottom - 66) - sideEnd;
         int s = Math.min(4, (free - 6) / 32);
         if (s < 1) return;
-        int w = 16 * s, h = 32 * s, x = 14 + (sideW - 8 - w) / 2, y = sideEnd + (free - h) / 2;
+        int w = 16 * s, h = 32 * s, x = ox + 14 + (sideW - 8 - w) / 2, y = sideEnd + (free - h) / 2;
         SkinView.body(ctx, x, y, s);
     }
 
@@ -297,16 +354,10 @@ public class MenuScreen extends JScreen {
             if (on) ctx.drawText(textRenderer, "✔", c[0] + c[2] - 13, c[1] + 8, t.acc1(), false);
             Gfx.outline(ctx, c[0], c[1], c[2], c[3], on ? t.acc1() : (hover ? Gfx.lerp(t.acc1(), 0, 0.4f) : Gfx.LINE));
         }
-        int dx = width - detW - 10;
+        int dx = right - detW - 10;
         ctx.drawText(textRenderer, Text.literal("Eigenes Theme").styled(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
         ctx.drawText(textRenderer, "Zwei Farben als #RRGGBB", dx + 8, top + 20, Gfx.MUTED, false);
         ctx.drawText(textRenderer, "eintragen und benutzen.", dx + 8, top + 30, Gfx.MUTED, false);
         ctx.drawText(textRenderer, Text.literal("Design").styled(s -> s.withBold(true)), dx + 8, top + 106, Gfx.ACC1, false);
-    }
-
-    @Override
-    public void close() {
-        Store.saveNow();
-        super.close();
     }
 }

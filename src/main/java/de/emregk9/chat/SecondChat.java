@@ -17,7 +17,7 @@ public class SecondChat extends RowsHud {
     private final ArrayDeque<Line> lines = new ArrayDeque<>();
 
     public SecondChat() {
-        super("chat2", "Zweiter Chat", "Wichtige Zeilen in eigenem Fenster, mit Ton.", Category.CHAT, false, 0.30f, 0.02f);
+        super("chat2", "Second Chat", "Wichtige Zeilen in eigenem Fenster, mit Ton.", Category.CHAT, false, 0.30f, 0.02f);
         text("words", "Zeilen mit (Komma)", DEF);
         bool("name", "Zeilen mit meinem Namen", true);
         bool("sound", "Ton", true);
