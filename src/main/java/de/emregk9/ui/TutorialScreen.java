@@ -80,7 +80,7 @@ public class TutorialScreen extends JScreen {
     @Override
     protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         panel(ctx, bx, by, bw, bh);
-        for (int i = 0; i < 8; i++) ctx.fill(bx - 8 + i, by + 40 - i / 2, bx - 7 + i, by + 41 + i / 2, 0xFF000000 | Gfx.BG); // Spitze der Sprechblase
+        for (int i = 0; i < 8; i++) ctx.fill(bx - 8 + i, by + 40 - i / 2, bx - 7 + i, by + 41 + i / 2, Gfx.alpha(Gfx.BG, de.emregk9.EmreConfig.get().menuOpacity * 255 / 100)); // Spitze der Sprechblase
     }
 
     @Override
