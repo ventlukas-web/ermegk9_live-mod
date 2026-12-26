@@ -430,7 +430,7 @@ public class Auction extends HudFeature {
                 y += 11;
             }
             if (totalSold > 0) {
-                left(c, tr, "Heute verkauft: $" + Payments.fmt(totalSold), x, y, in, Gfx.MUTED);
+                left(c, tr, "Bisher verkauft: $" + Payments.fmt(totalSold), x, y, in, Gfx.MUTED);
                 y += 11;
             }
         }

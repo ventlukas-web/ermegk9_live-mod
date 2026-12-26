@@ -246,7 +246,6 @@ public final class TwitchChat {
 
         switch (cmd) {
             case "PING" -> send(w, "PONG :" + (trailing == null ? "tmi.twitch.tv" : trailing));
-            case "RECONNECT" -> reconnect();
             case "JOIN" -> {
                 if (prefix.startsWith("justinfan")) {
                     state = State.CONNECTED;
