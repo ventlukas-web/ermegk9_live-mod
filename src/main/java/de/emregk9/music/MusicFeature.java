@@ -9,9 +9,9 @@ import de.emregk9.core.Ui;
 import de.emregk9.tools.Timers;
 import de.emregk9.ui.MusicScreen;
 import de.emregk9.ui.Screens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Spotify-Playlist ingame: Playlist-Fenster (Taste/Befehl) + kleines "Jetzt läuft"-HUD. */
 public class MusicFeature extends HudFeature {
@@ -32,25 +32,25 @@ public class MusicFeature extends HudFeature {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
         if (Music.connected() && now >= nextPoll) { nextPoll = now + (Music.apple() ? 2000 : 5000); Music.pollAsync(); }
     }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         if (Music.nowTitle().isEmpty() && !preview) return null;
         return new int[]{170, 36};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         String t = Music.nowTitle().isEmpty() ? "Lied" : Music.nowTitle(), a = Music.nowArtist().isEmpty() ? "Künstler" : Music.nowArtist();
-        ctx.drawTextWithShadow(tr, (Music.playing() ? "▶ " : "❚❚ ") + tr.trimToWidth(t, w - 26), 8, 5, Gfx.TEXT);
-        ctx.drawText(tr, tr.trimToWidth(a, w - 16), 8, 16, Gfx.MUTED, false);
+        ctx.text(tr, (Music.playing() ? "▶ " : "❚❚ ") + tr.plainSubstrByWidth(t, w - 26), 8, 5, Gfx.TEXT);
+        ctx.text(tr, tr.plainSubstrByWidth(a, w - 16), 8, 16, Gfx.MUTED, false);
         long d = Math.max(1, Music.duration()), p = Music.progressNow();
         Ui.bar(ctx, 8, 28, w - 50, 2, p / (float) d);
         String time = Timers.fmtSec(p / 1000);
-        ctx.drawText(tr, time, w - 6 - tr.getWidth(time), 25, Gfx.MUTED, false);
+        ctx.text(tr, time, w - 6 - tr.width(time), 25, Gfx.MUTED, false);
     }
 }

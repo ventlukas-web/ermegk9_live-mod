@@ -3,14 +3,13 @@ package de.emregk9.visual;
 import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.particle.DustColorTransitionParticleEffect;
-
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.particles.DustColorTransitionOptions;
 
 /**
  * Jump-Ring aus leuchtenden Kugeln (gleicher Look wie die Luft-Partikel): breitet sich weich aus,
@@ -43,23 +42,23 @@ public class JumpRings extends Feature implements de.emregk9.core.Overlay {
     private int points() { return switch (i("points", 2)) { case 1 -> 16; case 3 -> 40; default -> 26; }; }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         var p = mc.player;
-        if (p == null || mc.world == null) { rings.clear(); return; }
-        boolean ground = p.isOnGround();
-        if (wasGround && !ground && p.getVelocity().y > 0.02) rings.add(new Ring(p.getX(), p.getY(), p.getZ(), rnd));
+        if (p == null || mc.level == null) { rings.clear(); return; }
+        boolean ground = p.onGround();
+        if (wasGround && !ground && p.getDeltaMovement().y > 0.02) rings.add(new Ring(p.getX(), p.getY(), p.getZ(), rnd));
         if (!wasGround && ground && b("land", false)) rings.add(new Ring(p.getX(), p.getY(), p.getZ(), rnd));
         wasGround = ground;
         long now = System.currentTimeMillis();
         rings.removeIf(r -> now - r.start > LIFE);
         while (rings.size() > 4) rings.remove(0);
         // 3rd-Person: keine Bildschirm-Kugeln moeglich -> feine Staubpunkte
-        if (rings.isEmpty() || mc.isPaused() || mc.options.getPerspective().isFirstPerson()) return;
+        if (rings.isEmpty() || mc.isPaused() || mc.options.getCameraType().isFirstPerson()) return;
         Gfx.apply();
         for (Ring r : rings) {
             float t = (now - r.start) / (float) LIFE;
             double rad = radius(t);
-            var fx = new DustColorTransitionParticleEffect(Gfx.ACC1 & 0xFFFFFF, Gfx.ACC2 & 0xFFFFFF, 0.55f);
+            var fx = new DustColorTransitionOptions(Gfx.ACC1 & 0xFFFFFF, Gfx.ACC2 & 0xFFFFFF, 0.55f);
             int n = points();
             for (int k = 0; k < n; k++) {
                 double a = r.spin + t * 0.8 + k * Math.PI * 2 / n;
@@ -75,7 +74,7 @@ public class JumpRings extends Feature implements de.emregk9.core.Overlay {
     }
 
     @Override
-    public void overlay(DrawContext ctx, MinecraftClient mc) {
+    public void overlay(GuiGraphicsExtractor ctx, Minecraft mc) {
         if (rings.isEmpty()) return;
         Glow g = Glow.of(mc, ctx);
         if (g == null) return;

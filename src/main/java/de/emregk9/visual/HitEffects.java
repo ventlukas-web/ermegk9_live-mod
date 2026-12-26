@@ -6,13 +6,12 @@ import de.emregk9.core.Feature;
 import de.emregk9.core.Overlay;
 import de.emregk9.core.Ui;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.registry.Registries;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionResult;
 import java.util.List;
 
 /** Treffer-Marker, Treffer-Ton und Balken fuer die Schlag-Abklingzeit. Reine Anzeige. */
@@ -32,28 +31,28 @@ public class HitEffects extends Feature implements Overlay {
     }
 
     private void play() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int n = Math.floorMod(i("tone", 0), IDS.length);
-        SoundEvent ev = Registries.SOUND_EVENT.get(Identifier.of("minecraft", IDS[n]));
+        SoundEvent ev = BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath("minecraft", IDS[n]));
         if (ev != null) mc.player.playSound(ev, 0.8f, PITCH[n]);
     }
 
     @Override
     public void init() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (isOn() && world.isClient() && player == MinecraftClient.getInstance().player) {
+            if (isOn() && world.isClientSide() && player == Minecraft.getInstance().player) {
                 until = System.currentTimeMillis() + 260;
                 if (b("sound", true)) play();
             }
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         });
     }
 
     @Override
-    public void overlay(DrawContext ctx, MinecraftClient mc) {
-        if (mc.player == null || mc.currentScreen != null) return;
-        int cx = ctx.getScaledWindowWidth() / 2, cy = ctx.getScaledWindowHeight() / 2;
+    public void overlay(GuiGraphicsExtractor ctx, Minecraft mc) {
+        if (mc.player == null || mc.screen != null) return;
+        int cx = ctx.guiWidth() / 2, cy = ctx.guiHeight() / 2;
         long left = until - System.currentTimeMillis();
         if (b("marker", true) && left > 0) {
             int col = Gfx.alpha(Gfx.ACC2, Math.max(40, (int) (255 * left / 260)));
@@ -65,7 +64,7 @@ public class HitEffects extends Feature implements Overlay {
             }
         }
         if (b("cooldown", true)) {
-            float p = mc.player.getAttackCooldownProgress(0f);
+            float p = mc.player.getAttackStrengthScale(0f);
             if (p < 0.999f) Ui.bar(ctx, cx - 13, cy + 12, 26, 3, p);
         }
     }

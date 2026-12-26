@@ -4,12 +4,11 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Overlay;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 /** Roter, pulsierender Bildrand + Hinweis und Ton, wenn deine Leben unter die Grenze fallen. */
 public class LowHpWarning extends Feature implements Overlay {
@@ -22,22 +21,22 @@ public class LowHpWarning extends Feature implements Overlay {
         bool("text", "Text in der Mitte", true);
     }
 
-    private boolean isLow(MinecraftClient mc) {
+    private boolean isLow(Minecraft mc) {
         var p = mc.player;
         return p != null && !p.isCreative() && !p.isSpectator() && p.isAlive() && p.getHealth() + p.getAbsorptionAmount() <= i("hp", 6);
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         boolean now = isLow(mc);
-        if (now && !low && b("sound", true) && mc.player != null) mc.player.playSound(SoundEvents.BLOCK_NOTE_BLOCK_BASS.value(), 1.0f, 0.6f);
+        if (now && !low && b("sound", true) && mc.player != null) mc.player.playSound(SoundEvents.NOTE_BLOCK_BASS.value(), 1.0f, 0.6f);
         low = now;
     }
 
     @Override
-    public void overlay(DrawContext ctx, MinecraftClient mc) {
+    public void overlay(GuiGraphicsExtractor ctx, Minecraft mc) {
         if (!isLow(mc)) return;
-        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
+        int w = ctx.guiWidth(), h = ctx.guiHeight();
         float pulse = (float) (0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 180.0));
         int a = (int) (60 + 90 * pulse);
         int edge = 28;
@@ -50,8 +49,8 @@ public class LowHpWarning extends Feature implements Overlay {
         }
         if (b("text", true) && mc.player != null) {
             String t = "WENIG LEBEN  " + String.format(java.util.Locale.ROOT, "%.1f", mc.player.getHealth() / 2f) + " ❤";
-            ctx.drawTextWithShadow(mc.textRenderer, Text.literal(t).styled(s -> s.withBold(true)),
-                (w - mc.textRenderer.getWidth(t) - 4) / 2, h / 2 + 20, Gfx.alpha(0xFFFF5A5A, 155 + (int) (100 * pulse)));
+            ctx.text(mc.font, Component.literal(t).withStyle(s -> s.withBold(true)),
+                (w - mc.font.width(t) - 4) / 2, h / 2 + 20, Gfx.alpha(0xFFFF5A5A, 155 + (int) (100 * pulse)));
         }
     }
 }

@@ -1,11 +1,10 @@
 package de.emregk9.core;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Liste aller Features. Ruft Tick und HUD auf und misst dabei die Zeit jedes Features. */
 public final class Features {
@@ -49,7 +48,7 @@ public final class Features {
         }
     }
 
-    public static void tick(MinecraftClient mc) {
+    public static void tick(Minecraft mc) {
         for (Feature f : ALL) {
             if (!f.isOn() && f.hasToggle()) continue;
             long t0 = Profiler.begin();
@@ -60,7 +59,7 @@ public final class Features {
     }
 
     /** Alle HUD-Elemente (ausser im HUD-Editor, der zeichnet selbst mit Vorschau). */
-    public static void renderHud(DrawContext ctx, MinecraftClient mc, boolean preview) {
+    public static void renderHud(GuiGraphicsExtractor ctx, Minecraft mc, boolean preview) {
         for (Feature f : ALL) {
             if (f instanceof Overlay o && f.isOn() && !preview) {
                 long t0 = Profiler.begin();
@@ -68,7 +67,7 @@ public final class Features {
                 Profiler.end(f.id, t0);
             }
         }
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
         float sc = HudFeature.scale();
         // Verschobene HUDs zuerst (Vorrang), dann die mit Standard-Position
         List<HudFeature> order = new ArrayList<>();

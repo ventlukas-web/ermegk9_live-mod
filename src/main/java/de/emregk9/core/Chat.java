@@ -1,51 +1,51 @@
 package de.emregk9.core;
 
 import de.emregk9.Gfx;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /** Meldungen von EmreGK9 im eigenen Chat (nur fuer dich sichtbar) und oeffentliche Nachrichten. */
 public final class Chat {
     private Chat() {}
 
-    public static MutableText prefix() {
+    public static MutableComponent prefix() {
         Gfx.apply();
-        return Text.literal("EmreGK9 ").styled(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF).withBold(true))
-            .append(Text.literal("» ").styled(s -> s.withColor(Gfx.ACC2 & 0xFFFFFF).withBold(false)));
+        return Component.literal("EmreGK9 ").withStyle(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF).withBold(true))
+            .append(Component.literal("» ").withStyle(s -> s.withColor(Gfx.ACC2 & 0xFFFFFF).withBold(false)));
     }
 
     public static void info(String msg) {
-        info(Text.literal(msg).styled(s -> s.withColor(Gfx.TEXT & 0xFFFFFF)));
+        info(Component.literal(msg).withStyle(s -> s.withColor(Gfx.TEXT & 0xFFFFFF)));
     }
 
-    public static void info(Text msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+    public static void info(Component msg) {
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) mc.player.sendMessage(prefix().append(msg), false);
+            if (mc.player != null) mc.player.displayClientMessage(prefix().append(msg), false);
         });
     }
 
     public static void bar(String msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null) mc.player.sendMessage(Text.literal(msg).styled(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF)), true);
+            if (mc.player != null) mc.player.displayClientMessage(Component.literal(msg).withStyle(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF)), true);
         });
     }
 
     /** Oeffentlich in den Server-Chat schreiben. */
     public static void say(String msg) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null && mc.player.networkHandler != null) mc.player.networkHandler.sendChatMessage(msg);
+            if (mc.player != null && mc.player.connection != null) mc.player.connection.sendChat(msg);
         });
     }
 
     /** Einen Server-Befehl senden (ohne /). */
     public static void command(String cmd) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            if (mc.player != null && mc.player.networkHandler != null) mc.player.networkHandler.sendChatCommand(cmd);
+            if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand(cmd);
         });
     }
 }

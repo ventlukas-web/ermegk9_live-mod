@@ -1,17 +1,16 @@
 package de.emregk9.tools;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
-
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /** Liest eine .litematic (alle Regionen) in eine Liste fester Bloecke mit Position. */
 public final class Litematic {
@@ -60,7 +59,7 @@ public final class Litematic {
                 xs.add(wx); ys.add(wy); zs.add(wz); st.add(s);
                 minX = Math.min(minX, wx); minY = Math.min(minY, wy); minZ = Math.min(minZ, wz);
                 maxX = Math.max(maxX, wx); maxY = Math.max(maxY, wy); maxZ = Math.max(maxZ, wz);
-                String id = Registries.BLOCK.getId(s.getBlock()).getPath();
+                String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
                 mats.merge(id, 1, Integer::sum);
             }
         }
@@ -83,17 +82,17 @@ public final class Litematic {
 
     private static BlockState parse(Map<String, Object> m) {
         Identifier id = m.get("Name") instanceof String s ? Identifier.tryParse(s) : null;
-        if (id == null || !Registries.BLOCK.containsId(id)) return Blocks.AIR.getDefaultState();
-        Block b = Registries.BLOCK.get(id);
-        BlockState state = b.getDefaultState();
+        if (id == null || !BuiltInRegistries.BLOCK.containsKey(id)) return Blocks.AIR.defaultBlockState();
+        Block b = BuiltInRegistries.BLOCK.getValue(id);
+        BlockState state = b.defaultBlockState();
         for (Map.Entry<String, Object> e : NbtReader.map(m.get("Properties")).entrySet()) {
-            Property<?> p = b.getStateManager().getProperty(e.getKey());
+            Property<?> p = b.getStateDefinition().getProperty(e.getKey());
             if (p != null && e.getValue() instanceof String v) state = with(state, p, v);
         }
         return state;
     }
 
     private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String v) {
-        return p.parse(v).map(val -> s.with(p, val)).orElse(s);
+        return p.getValue(v).map(val -> s.setValue(p, val)).orElse(s);
     }
 }

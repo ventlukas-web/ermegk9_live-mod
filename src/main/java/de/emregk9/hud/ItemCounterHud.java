@@ -2,16 +2,15 @@ package de.emregk9.hud;
 
 import de.emregk9.Gfx;
 import de.emregk9.core.HudFeature;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 /** Zaehlt ausgewaehlte Items im Inventar (z. B. Totems, Goldaepfel, Perlen) und zeigt sie mit Symbol. */
 public class ItemCounterHud extends HudFeature {
@@ -32,20 +31,20 @@ public class ItemCounterHud extends HudFeature {
         items.clear();
         for (String p : src.split(",")) {
             Identifier id = Identifier.tryParse(p.trim().contains(":") ? p.trim() : "minecraft:" + p.trim());
-            if (id == null || !Registries.ITEM.containsId(id)) continue;
-            items.add(Registries.ITEM.get(id));
+            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) continue;
+            items.add(BuiltInRegistries.ITEM.getValue(id));
         }
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         parse();
-        if (mc.player == null || mc.world == null || mc.world.getTime() % 5 != 0) return;
+        if (mc.player == null || mc.level == null || mc.level.getGameTime() % 5 != 0) return;
         List<Integer> c = new ArrayList<>();
         var inv = mc.player.getInventory();
         for (Item it : items) {
             int n = 0;
-            for (int i = 0; i < inv.size(); i++) { ItemStack s = inv.getStack(i); if (s.isOf(it)) n += s.getCount(); }
+            for (int i = 0; i < inv.getContainerSize(); i++) { ItemStack s = inv.getItem(i); if (s.is(it)) n += s.getCount(); }
             c.add(n);
         }
         counts.clear(); counts.addAll(c);
@@ -62,18 +61,18 @@ public class ItemCounterHud extends HudFeature {
     }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         int n = shown().size();
         return n == 0 ? null : new int[]{58, n * 18 + 6};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         int y = 4;
         for (int i : shown()) {
-            ctx.drawItem(new ItemStack(items.get(i)), 7, y);
+            ctx.item(new ItemStack(items.get(i)), 7, y);
             String n = String.valueOf(count(i));
-            ctx.drawTextWithShadow(tr, n, w - 6 - tr.getWidth(n), y + 5, count(i) == 0 ? Gfx.MUTED : Gfx.TEXT);
+            ctx.text(tr, n, w - 6 - tr.width(n), y + 5, count(i) == 0 ? Gfx.MUTED : Gfx.TEXT);
             y += 18;
         }
     }

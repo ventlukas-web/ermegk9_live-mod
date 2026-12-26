@@ -2,20 +2,19 @@ package de.emregk9.ui;
 
 import de.emregk9.Gfx;
 import de.emregk9.tools.Calc;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** Rechner mit Tastenfeld, Eingabezeile (Tastatur geht auch), Live-Ergebnis und Verlauf. */
 public class CalculatorScreen extends JScreen {
     private static String expr = "";
     private static final List<String> HISTORY = new ArrayList<>();
-    private TextFieldWidget input;
+    private EditBox input;
     private int px, py, pw, ph;
 
     public CalculatorScreen(Screen parent) { super("Rechner", parent); }
@@ -42,7 +41,7 @@ public class CalculatorScreen extends JScreen {
             button(k, () -> press(k), x0 + c * 38, y0 + r * 24, 34, 20, style);
         }
         button("Kopieren", this::copy, px + pw - 150, py + ph - 26, 66, 18, PLAIN);
-        button("Fertig", this::close, px + pw - 80, py + ph - 26, 66, 18, ACCENT);
+        button("Fertig", this::onClose, px + pw - 80, py + ph - 26, 66, 18, ACCENT);
     }
 
     private void press(String k) {
@@ -59,32 +58,32 @@ public class CalculatorScreen extends JScreen {
             }
             default -> expr += k;
         }
-        input.setText(expr);
+        input.setValue(expr);
     }
 
     private void copy() {
         double v = Calc.eval(expr);
-        if (!Double.isNaN(v)) MinecraftClient.getInstance().keyboard.setClipboard(Calc.fmt(v));
+        if (!Double.isNaN(v)) Minecraft.getInstance().keyboardHandler.setClipboard(Calc.fmt(v));
     }
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) { panel(ctx, px, py, pw, ph); }
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) { panel(ctx, px, py, pw, ph); }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         logo(ctx, px + 14, py + 8);
-        ctx.drawText(textRenderer, "Rechner", px + 14 + logoW() + 8, py + 8, Gfx.MUTED, false);
+        ctx.text(font, "Rechner", px + 14 + logoW() + 8, py + 8, Gfx.MUTED, false);
         int hx = px + pw - 150;
         double v = Calc.eval(expr);
         String res = expr.isBlank() ? "" : (Double.isNaN(v) ? "…" : "= " + Calc.fmt(v));
-        ctx.drawTextWithShadow(textRenderer, Text.literal(res).styled(s -> s.withBold(true)), hx, py + 29, Gfx.ACC2);
-        ctx.drawText(textRenderer, "— VERLAUF", hx, py + 50, Gfx.MUTED, false);
+        ctx.text(font, Component.literal(res).withStyle(s -> s.withBold(true)), hx, py + 29, Gfx.ACC2);
+        ctx.text(font, "— VERLAUF", hx, py + 50, Gfx.MUTED, false);
         int y = py + 64;
         for (String h : HISTORY) {
             if (y > py + ph - 56) break;
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(h, 140), hx, y, Gfx.TEXT, false);
+            ctx.text(font, font.plainSubstrByWidth(h, 140), hx, y, Gfx.TEXT, false);
             y += 12;
         }
-        ctx.drawText(textRenderer, "k = Tausend · m = Million", hx, py + ph - 42, Gfx.MUTED, false);
+        ctx.text(font, "k = Tausend · m = Million", hx, py + ph - 42, Gfx.MUTED, false);
     }
 }

@@ -4,7 +4,7 @@ import de.emregk9.EmreConfig;
 import de.emregk9.core.Category;
 import de.emregk9.core.Chat;
 import de.emregk9.core.Feature;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Werbung fuer den Twitch-Kanal: per Knopf oder /werbung in den Chat. Bewusst ohne Auto-Werbung. */
 public class Advertising extends Feature {
@@ -22,7 +22,7 @@ public class Advertising extends Feature {
     @Override public boolean hasToggle() { return false; }
 
     public static void send() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { Chat.info("Nicht in einer Welt."); return; }
         long now = System.currentTimeMillis();
         if (now - last < 3000) { Chat.info("Kurz warten – nicht spammen."); return; }

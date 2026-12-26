@@ -1,12 +1,11 @@
 package de.emregk9.core;
 
 import de.emregk9.Gfx;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** HUD als Karte mit Titel und Zeilen "Name ...... Wert". Unterklassen liefern nur die Zeilen. */
 public abstract class RowsHud extends HudFeature {
@@ -24,34 +23,34 @@ public abstract class RowsHud extends HudFeature {
     /** Titel der Karte; null = ohne Titel (kompakt). */
     protected String title() { return name; }
 
-    protected abstract void rows(MinecraftClient mc, List<Row> out, boolean preview);
+    protected abstract void rows(Minecraft mc, List<Row> out, boolean preview);
 
     protected int minWidth() { return 70; }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         List<Row> r = new ArrayList<>();
         rows(mc, r, preview);
         cache = r;
         if (r.isEmpty()) return null;
-        int w = title() == null ? 0 : tr.getWidth(title()) + 6;
-        for (Row row : r) w = Math.max(w, tr.getWidth(row.left()) + (row.right().isEmpty() ? 0 : 12 + tr.getWidth(row.right())));
+        int w = title() == null ? 0 : tr.width(title()) + 6;
+        for (Row row : r) w = Math.max(w, tr.width(row.left()) + (row.right().isEmpty() ? 0 : 12 + tr.width(row.right())));
         w = Math.max(minWidth(), w) + PAD * 2 + 2;
         int h = (title() == null ? 0 : 15) + r.size() * LH + PAD + 3;
         return new int[]{w, h};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         int x = PAD + 2, y = 5;
         if (title() != null) { Ui.title(ctx, tr, title(), x, y, w - x - PAD); y += 15; }
         for (Row r : cache) {
             boolean valueOnly = r.right().isEmpty();
             int c = r.color() != 0 ? r.color() : (valueOnly ? Gfx.TEXT : Gfx.MUTED);
-            ctx.drawTextWithShadow(tr, r.left(), x, y, c);
+            ctx.text(tr, r.left(), x, y, c);
             if (!valueOnly) {
                 int vc = r.color() != 0 ? r.color() : Gfx.TEXT;
-                ctx.drawTextWithShadow(tr, r.right(), w - PAD - tr.getWidth(r.right()), y, vc);
+                ctx.text(tr, r.right(), w - PAD - tr.width(r.right()), y, vc);
             }
             y += LH;
         }

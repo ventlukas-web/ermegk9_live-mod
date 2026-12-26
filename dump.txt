@@ -1,0 +1,10 @@
+net.minecraft.client.gui.GuiGraphicsExtractor
+net.minecraft.client.gui.screens.Screen
+net.minecraft.client.Minecraft
+net.minecraft.client.gui.Gui
+net.minecraft.client.gui.components.AbstractWidget
+net.minecraft.client.gui.components.AbstractSelectionList
+net.minecraft.client.gui.screens.LoadingOverlay
+net.minecraft.client.renderer.fog.FogRenderer
+net.minecraft.client.particle.ParticleEngine
+net.minecraft.client.multiplayer.ClientLevel

@@ -1,9 +1,9 @@
 package de.emregk9.core;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Feature, das ueber das ganze Bild zeichnet (kein verschiebbares HUD), z. B. Low-HP-Warnung. */
 public interface Overlay {
-    void overlay(DrawContext ctx, MinecraftClient mc);
+    void overlay(GuiGraphicsExtractor ctx, Minecraft mc);
 }

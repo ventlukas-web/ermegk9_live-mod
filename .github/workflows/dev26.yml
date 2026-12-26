@@ -1,0 +1,31 @@
+name: Test 26
+on:
+  push:
+    branches: [work-26]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ["26.1.2", "26.2", "26.3", "26.4.1"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.8.0 }
+      - name: bauen
+        shell: bash
+        run: |
+          MC=${{ matrix.mc }}; C=$(echo $MC | cut -d. -f1,2)
+          FAPI=$(curl -s -G 'https://api.modrinth.com/v2/project/fabric-api/version' --data-urlencode "game_versions=[\"$MC\"]" --data-urlencode 'loaders=["fabric"]' | jq -r '.[0].version_number')
+          echo "FAPI $FAPI"
+          A="-Pminecraft_version=$MC -Pcompat=$C -Pmc_range=~$C -Pfabric_api_version=$FAPI"
+          set +e
+          gradle build $A --no-daemon > out.txt 2>&1; RC=$?
+          grep -E "error:|symbol:|location:|warning: |BUILD|went wrong|Could not|^\s+(class|method|variable)|required:|found:" out.txt | sed 's#^.*/src/#src/#' | awk '{print "@@ "$0}'
+          J=$(find ~/.gradle .gradle -name "minecraft*${MC}*.jar" -size +5M | head -3); echo "JARS $J"
+          CP=$(echo $J | tr ' ' ':')
+          for c in $(cat dump.txt); do echo "## $c"; javap -protected -cp "$CP" "$c" 2>&1 | sed 's/^/## /' | head -400; done
+          exit $RC

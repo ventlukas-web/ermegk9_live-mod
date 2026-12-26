@@ -9,10 +9,9 @@ import de.emregk9.core.Notify;
 import de.emregk9.core.Ui;
 import de.emregk9.tools.Timers;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -72,7 +71,7 @@ public class Giveaway extends HudFeature {
         ClientReceiveMessageEvents.CHAT.register((msg, signed, sender, params, ts) -> {
             if (!active || !b("chat", true) || sender == null) return;
             String text = msg.getString().toLowerCase(Locale.ROOT);
-            if (!kw().isEmpty() && text.contains(kw())) MinecraftClient.getInstance().execute(() -> enter(sender.name(), "Chat"));
+            if (!kw().isEmpty() && text.contains(kw())) Minecraft.getInstance().execute(() -> enter(sender.name(), "Chat"));
         });
         ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
             if (overlay || !active) return;
@@ -81,27 +80,27 @@ public class Giveaway extends HudFeature {
                 Matcher m = p.matcher(t.trim());
                 if (m.find()) {
                     String body = m.group("m").toLowerCase(Locale.ROOT);
-                    if (kw().isEmpty() || body.contains(kw())) { String pl = m.group("p"); MinecraftClient.getInstance().execute(() -> enter(pl, "/msg")); }
+                    if (kw().isEmpty() || body.contains(kw())) { String pl = m.group("p"); Minecraft.getInstance().execute(() -> enter(pl, "/msg")); }
                     return;
                 }
             }
             // Server ohne signierten Chat: Spieler-Chat kommt als Systemnachricht "<Name> text" oder "Name: text"
             if (b("chat", true) && !kw().isEmpty()) {
                 Matcher m = Pattern.compile("^(?:\\[[^\\]]*\\]\\s*)*<?(" + NAME + ")>?\\s*[:»>]?\\s+(.*)$").matcher(t.trim());
-                if (m.find() && m.group(2).toLowerCase(Locale.ROOT).contains(kw())) { String pl = m.group(1); MinecraftClient.getInstance().execute(() -> enter(pl, "Chat")); }
+                if (m.find() && m.group(2).toLowerCase(Locale.ROOT).contains(kw())) { String pl = m.group(1); Minecraft.getInstance().execute(() -> enter(pl, "Chat")); }
             }
         });
         TwitchChat.LISTENERS.add(m -> {
             if (!active || !b("twitch", true) || kw().isEmpty()) return;
             String body = m.text.toLowerCase(Locale.ROOT);
-            if (body.contains(kw()) || body.contains("!" + kw())) MinecraftClient.getInstance().execute(() -> enter("twitch:" + m.user, "Twitch"));
+            if (body.contains(kw()) || body.contains("!" + kw())) Minecraft.getInstance().execute(() -> enter("twitch:" + m.user, "Twitch"));
         });
     }
 
     private void say(String s) { if (b("announce", true)) Chat.say(s); else Chat.info(s); }
 
     private String myName() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         return mc.player == null ? "mir" : mc.player.getName().getString();
     }
 
@@ -170,34 +169,34 @@ public class Giveaway extends HudFeature {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         if (active && System.currentTimeMillis() >= end) draw();
     }
 
     // ---------------------------------------------------------------- HUD
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         if (!active && !preview) return null;
         int shown = Math.min(5, entrants.size());
         return new int[]{150, 62 + shown * 10};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         long left = active ? Math.max(0, end - System.currentTimeMillis()) : 180_000;
         Ui.title(ctx, tr, "GIVEAWAY", 8, 5, w - 14);
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(active ? prize : "64 Diamanten", w - 16), 8, 19, Gfx.TEXT);
+        ctx.text(tr, tr.plainSubstrByWidth(active ? prize : "64 Diamanten", w - 16), 8, 19, Gfx.TEXT);
         String t = Timers.fmtSec((left + 999) / 1000);
-        ctx.drawTextWithShadow(tr, t, 8, 31, left < 10_000 ? Gfx.BAD : Gfx.ACC1);
+        ctx.text(tr, t, 8, 31, left < 10_000 ? Gfx.BAD : Gfx.ACC1);
         String c = entrants.size() + " Teilnehmer";
-        ctx.drawText(tr, c, w - 6 - tr.getWidth(c), 31, Gfx.ACC2, false);
+        ctx.text(tr, c, w - 6 - tr.width(c), 31, Gfx.ACC2, false);
         Ui.bar(ctx, 8, 42, w - 14, 2, total <= 0 ? 1 : left / (float) total);
-        ctx.drawText(tr, tr.trimToWidth("Stichwort: " + kw(), w - 16), 8, 48, Gfx.MUTED, false);
+        ctx.text(tr, tr.plainSubstrByWidth("Stichwort: " + kw(), w - 16), 8, 48, Gfx.MUTED, false);
         int y = 60;
         List<String> l = new ArrayList<>(entrants);
         for (int k = Math.max(0, l.size() - 5); k < l.size(); k++) {
-            ctx.drawText(tr, tr.trimToWidth(shown(l.get(k)), w - 16), 8, y, Gfx.TEXT, false);
+            ctx.text(tr, tr.plainSubstrByWidth(shown(l.get(k)), w - 16), 8, y, Gfx.TEXT, false);
             y += 10;
         }
     }

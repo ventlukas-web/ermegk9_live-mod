@@ -1,16 +1,16 @@
 package de.emregk9.visual;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.ParticleOptions;
 
 /** Partikel direkt ueber den Partikel-Manager erzeugen (unabhaengig von der Partikel-Einstellung) mit eigener Lebensdauer. */
 final class Particles {
     private Particles() {}
 
-    static void spawn(MinecraftClient mc, ParticleEffect e, double x, double y, double z, double vx, double vy, double vz, int maxAge) {
+    static void spawn(Minecraft mc, ParticleOptions e, double x, double y, double z, double vx, double vy, double vz, int maxAge) {
         try {
-            var p = mc.particleManager.addParticle(e, x, y, z, vx, vy, vz);
-            if (p != null && maxAge > 0) p.setMaxAge(maxAge);
+            var p = mc.particleEngine.createParticle(e, x, y, z, vx, vy, vz);
+            if (p != null && maxAge > 0) p.setLifetime(maxAge);
         } catch (Throwable ignored) {}
     }
 }

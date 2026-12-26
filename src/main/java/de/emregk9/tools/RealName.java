@@ -3,9 +3,9 @@ package de.emregk9.tools;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 
 /** Zeigt bei umbenannten Items den echten Namen im Tooltip. */
 public class RealName extends Feature {
@@ -16,8 +16,8 @@ public class RealName extends Feature {
     @Override
     public void init() {
         ItemTooltipCallback.EVENT.register((stack, ctx, type, lines) -> {
-            if (!isOn() || !stack.contains(DataComponentTypes.CUSTOM_NAME) || lines.isEmpty()) return;
-            lines.add(1, Text.literal("Eigentlich: ").append(stack.getItem().getName()).formatted(Formatting.GRAY));
+            if (!isOn() || !stack.has(DataComponents.CUSTOM_NAME) || lines.isEmpty()) return;
+            lines.add(1, Component.literal("Eigentlich: ").append(stack.getItem().getName()).withStyle(ChatFormatting.GRAY));
         });
     }
 }

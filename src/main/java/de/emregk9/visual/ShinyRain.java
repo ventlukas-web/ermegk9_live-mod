@@ -2,16 +2,15 @@ package de.emregk9.visual;
 
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.particle.DustColorTransitionParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.Heightmap;
-
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Realistischer, glaenzender Regen (nur Client-Partikel, zusaetzlich zum normalen Regen):
@@ -39,14 +38,14 @@ public class ShinyRain extends Feature {
         bool("mist", "Sprühnebel am Boden", true);
     }
 
-    private boolean rainsAt(MinecraftClient mc, int bx, int top, int bz) {
-        return mc.world.getBiome(new BlockPos(bx, top, bz)).value().hasPrecipitation();
+    private boolean rainsAt(Minecraft mc, int bx, int top, int bz) {
+        return mc.level.getBiome(new BlockPos(bx, top, bz)).value().hasPrecipitation();
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null || mc.isPaused()) return;
-        float g = mc.world.getRainGradient(1f);
+    public void tick(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.isPaused()) return;
+        float g = mc.level.getRainLevel(1f);
         if (g < 0.15f) { puddles.clear(); return; }
         int dens = i("density", 2);
         double px = mc.player.getX(), py = mc.player.getEyeY(), pz = mc.player.getZ();
@@ -54,7 +53,7 @@ public class ShinyRain extends Feature {
         // Wind langsam veraendern
         windPhase += 0.02;
         windAngle += (rnd.nextDouble() - 0.5) * 0.01;
-        double gust = b("wind", true) ? 0.10 + 0.08 * Math.sin(windPhase) + (mc.world.isThundering() ? 0.12 : 0) : 0;
+        double gust = b("wind", true) ? 0.10 + 0.08 * Math.sin(windPhase) + (mc.level.isThundering() ? 0.12 : 0) : 0;
         double wx = Math.cos(windAngle) * gust, wz = Math.sin(windAngle) * gust;
 
         // ---- Streifen in der Luft (drei Tiefen) ----
@@ -65,14 +64,14 @@ public class ShinyRain extends Feature {
             double ang = rnd.nextDouble() * Math.PI * 2;
             double x = px + Math.cos(ang) * dist, z = pz + Math.sin(ang) * dist;
             int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-            int top = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, bx, bz);
-            if (top <= mc.world.getBottomY() || !rainsAt(mc, bx, top, bz)) continue;
+            int top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+            if (top <= mc.level.getMinY() || !rainsAt(mc, bx, top, bz)) continue;
             double y = Math.max(top + 1.0, py + 3.0 + rnd.nextDouble() * 6.0);
             if (y <= top + 0.5) continue;
             double speed = layer == 0 ? 1.45 : layer == 1 ? 1.25 : 1.05;
             float size = layer == 0 ? 0.42f : layer == 1 ? 0.32f : 0.24f;
             int[] c = COLORS[layer];
-            var fx = new DustColorTransitionParticleEffect(c[0], c[1], size);
+            var fx = new DustColorTransitionOptions(c[0], c[1], size);
             int life = Math.max(2, (int) ((y - top) / speed));
             // Ein Streifen = 4 Punkte uebereinander, die gemeinsam fallen -> wirkt wie ein langer Tropfen
             double len = layer == 0 ? 0.55 : 0.4;
@@ -89,8 +88,8 @@ public class ShinyRain extends Feature {
                 double ang = rnd.nextDouble() * Math.PI * 2, dist = 1 + rnd.nextDouble() * 7;
                 double x = px + Math.cos(ang) * dist, z = pz + Math.sin(ang) * dist;
                 int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-                int top = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, bx, bz);
-                if (top <= mc.world.getBottomY() || !rainsAt(mc, bx, top, bz)) continue;
+                int top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+                if (top <= mc.level.getMinY() || !rainsAt(mc, bx, top, bz)) continue;
                 double y = Math.max(top + 1.5, py + 1.0 + rnd.nextDouble() * 3.0);
                 Particles.spawn(mc, ParticleTypes.FALLING_WATER, x, y, z, 0, 0, 0, 0);
             }
@@ -101,13 +100,13 @@ public class ShinyRain extends Feature {
         for (int k = 0; k < ground; k++) {
             double ang = rnd.nextDouble() * Math.PI * 2, dist = 0.5 + rnd.nextDouble() * 10.0;
             int bx = (int) Math.floor(px + Math.cos(ang) * dist), bz = (int) Math.floor(pz + Math.sin(ang) * dist);
-            int top = mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING, bx, bz);
-            if (top <= mc.world.getBottomY() || !rainsAt(mc, bx, top, bz)) continue;
+            int top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+            if (top <= mc.level.getMinY() || !rainsAt(mc, bx, top, bz)) continue;
             double x = bx + rnd.nextDouble(), z = bz + rnd.nextDouble();
             Particles.spawn(mc, ParticleTypes.SPLASH, x, top + 0.05, z, (rnd.nextDouble() - 0.5) * 0.1, 0.15, (rnd.nextDouble() - 0.5) * 0.1, 0);
             if (rnd.nextInt(4) == 0) Particles.spawn(mc, ParticleTypes.END_ROD, x, top + 0.06, z, 0, 0.015, 0, 5);
             if (b("mist", true) && rnd.nextInt(5) == 0)
-                Particles.spawn(mc, new DustColorTransitionParticleEffect(0xE8F2FA, 0xCFE0EE, 1.6f), x, top + 0.15, z, wx * 0.3, 0.004, wz * 0.3, 18);
+                Particles.spawn(mc, new DustColorTransitionOptions(0xE8F2FA, 0xCFE0EE, 1.6f), x, top + 0.15, z, wx * 0.3, 0.004, wz * 0.3, 18);
             if (b("puddles", true) && puddles.size() < 45 && rnd.nextInt(3) == 0) puddles.add(new double[]{x, top + 0.03, z, 0});
         }
         for (Iterator<double[]> it = puddles.iterator(); it.hasNext(); ) {
@@ -115,7 +114,7 @@ public class ShinyRain extends Feature {
             double rad = 0.08 + r[3] * 0.06;
             for (int k = 0; k < 10; k++) {
                 double a = k * Math.PI * 2 / 10;
-                Particles.spawn(mc, new DustColorTransitionParticleEffect(0xFFFFFF, 0xBFE0FF, 0.33f), r[0] + Math.cos(a) * rad, r[1], r[2] + Math.sin(a) * rad, 0, 0, 0, 2);
+                Particles.spawn(mc, new DustColorTransitionOptions(0xFFFFFF, 0xBFE0FF, 0.33f), r[0] + Math.cos(a) * rad, r[1], r[2] + Math.sin(a) * rad, 0, 0, 0, 2);
             }
             if (++r[3] > 7) it.remove();
         }

@@ -1,9 +1,9 @@
 package de.emregk9.core;
 
 import de.emregk9.Gfx;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Feature mit eigenem HUD-Element. Die Basis kuemmert sich um Position (verschiebbar im HUD-Editor),
@@ -27,10 +27,10 @@ public abstract class HudFeature extends Feature {
     }
 
     /** Breite und Hoehe des Inhalts (vor Skalierung). Null = nichts zeichnen. */
-    protected abstract int[] size(MinecraftClient mc, TextRenderer tr, boolean preview);
+    protected abstract int[] size(Minecraft mc, Font tr, boolean preview);
 
     /** Inhalt bei (0,0) zeichnen; die Karte ist schon gezeichnet, wenn card() true liefert. */
-    protected abstract void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview);
+    protected abstract void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview);
 
     /** true = wird nicht im normalen HUD-Durchlauf gezeichnet, sondern an eigener Stelle (z. B. Scoreboard). */
     public boolean ownPass() { return false; }
@@ -54,8 +54,8 @@ public abstract class HudFeature extends Feature {
     private int[] lastSize;
 
     /** Phase 1: Groesse ermitteln. null = nichts zu zeichnen. */
-    public final int[] measure(MinecraftClient mc, boolean preview) {
-        lastSize = size(mc, mc.textRenderer, preview);
+    public final int[] measure(Minecraft mc, boolean preview) {
+        lastSize = size(mc, mc.font, preview);
         if (lastSize == null || lastSize[0] <= 0 || lastSize[1] <= 0) lastSize = null;
         return lastSize;
     }
@@ -71,27 +71,27 @@ public abstract class HudFeature extends Feature {
     public boolean moved() { return Store.has(id, "x"); }
 
     /** Phase 2: an der (kollisionsfreien) Stelle zeichnen. */
-    public final void drawAt(DrawContext ctx, MinecraftClient mc, float x, float y, boolean preview) {
+    public final void drawAt(GuiGraphicsExtractor ctx, Minecraft mc, float x, float y, boolean preview) {
         drawn = false;
         if (lastSize == null) return;
         float s = scale();
         bx = x; by = y; bw = lastSize[0] * s; bh = lastSize[1] * s; drawn = true;
-        var m = ctx.getMatrices();
+        var m = ctx.pose();
         m.pushMatrix();
         m.translate(x, y);
         m.scale(s, s);
         if (card()) Ui.card(ctx, 0, 0, lastSize[0], lastSize[1]);
-        paint(ctx, mc, mc.textRenderer, lastSize[0], lastSize[1], preview);
+        paint(ctx, mc, mc.font, lastSize[0], lastSize[1], preview);
         m.popMatrix();
     }
 
     /** Einzeln zeichnen (ohne Ausweichen), z. B. fuer das Scoreboard. */
-    public final void render(DrawContext ctx, MinecraftClient mc, boolean preview) {
+    public final void render(GuiGraphicsExtractor ctx, Minecraft mc, boolean preview) {
         drawn = false;
         int[] sz = measure(mc, preview);
         if (sz == null) return;
         float s = scale();
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
         float[] p = desired(sw, sh, sz[0] * s, sz[1] * s);
         float[] r = Layout.resolveFor(this, p[0], p[1], sz[0] * s, sz[1] * s, sw, sh);
         drawAt(ctx, mc, r[0], r[1], preview);

@@ -4,10 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import de.emregk9.core.Store;
-import net.minecraft.client.MinecraftClient;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /** Wegpunkte pro Dimension, gespeichert im Store. */
 public final class Waypoints {
@@ -47,19 +46,19 @@ public final class Waypoints {
         Store.saveNow();
     }
 
-    public static String dim(MinecraftClient mc) {
-        return mc.world == null ? "" : mc.world.getRegistryKey().getValue().toString();
+    public static String dim(Minecraft mc) {
+        return mc.level == null ? "" : mc.level.dimension().identifier().toString();
     }
 
-    public static boolean add(MinecraftClient mc, String name, int x, int y, int z) {
-        if (mc.world == null || name.isBlank()) return false;
+    public static boolean add(Minecraft mc, String name, int x, int y, int z) {
+        if (mc.level == null || name.isBlank()) return false;
         remove(name);
         all().add(new Wp(name.trim(), dim(mc), x, y, z));
         save();
         return true;
     }
 
-    public static boolean addHere(MinecraftClient mc, String name) {
+    public static boolean addHere(Minecraft mc, String name) {
         if (mc.player == null) return false;
         return add(mc, name, (int) Math.floor(mc.player.getX()), (int) Math.floor(mc.player.getY()), (int) Math.floor(mc.player.getZ()));
     }
@@ -73,7 +72,7 @@ public final class Waypoints {
     public static void clear() { all().clear(); save(); }
 
     /** Wegpunkte der aktuellen Dimension, naechste zuerst. */
-    public static List<Wp> here(MinecraftClient mc) {
+    public static List<Wp> here(Minecraft mc) {
         List<Wp> l = new ArrayList<>();
         String d = dim(mc);
         for (Wp w : all()) if (w.dim.equals(d)) l.add(w);
@@ -81,18 +80,18 @@ public final class Waypoints {
         return l;
     }
 
-    public static double dist(MinecraftClient mc, Wp w) {
+    public static double dist(Minecraft mc, Wp w) {
         if (mc.player == null) return 0;
         double dx = w.x + 0.5 - mc.player.getX(), dy = w.y - mc.player.getY(), dz = w.z + 0.5 - mc.player.getZ();
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 
     /** Pfeil relativ zur Blickrichtung. */
-    public static String arrow(MinecraftClient mc, Wp w) {
+    public static String arrow(Minecraft mc, Wp w) {
         if (mc.player == null) return "";
         double dx = w.x + 0.5 - mc.player.getX(), dz = w.z + 0.5 - mc.player.getZ();
         double target = Math.toDegrees(Math.atan2(-dx, dz));
-        double rel = ((target - mc.player.getYaw()) % 360 + 540) % 360 - 180;
+        double rel = ((target - mc.player.getYRot()) % 360 + 540) % 360 - 180;
         String[] a = {"↑", "↗", "→", "↘", "↓", "↙", "←", "↖"};
         int idx = (int) Math.round(((rel + 360) % 360) / 45.0) % 8;
         return a[idx];

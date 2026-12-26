@@ -5,13 +5,12 @@ import de.emregk9.Gfx;
 import de.emregk9.SkinView;
 import de.emregk9.core.Category;
 import de.emregk9.core.Store;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-
 import java.util.List;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /** Anleitung: die Figur von emregk9_live fuehrt mit einer Sprechblase durch die Mod. */
 public class TutorialScreen extends JScreen {
@@ -23,8 +22,8 @@ public class TutorialScreen extends JScreen {
 
     public TutorialScreen(Screen parent) { super("Anleitung", parent); }
 
-    private static String key(KeyBinding k) {
-        return k == null || k.isUnbound() ? "(keine Taste)" : "[" + k.getBoundKeyLocalizedText().getString() + "]";
+    private static String key(KeyMapping k) {
+        return k == null || k.isUnbound() ? "(keine Taste)" : "[" + k.getTranslatedKeyMessage().getString() + "]";
     }
 
     private static Runnable menu(Category c) { return () -> Screens.open(p -> MenuScreen.at(p, c)); }
@@ -68,36 +67,36 @@ public class TutorialScreen extends JScreen {
         by = (height - bh) / 2;
         Step s = steps.get(page);
         int y = by + bh - 26, third = (bw - 28) / 3;
-        if (page > 0) button("Zurück", () -> { page--; clearAndInit(); }, bx + 8, y, third, 18, PLAIN);
+        if (page > 0) button("Zurück", () -> { page--; rebuildWidgets(); }, bx + 8, y, third, 18, PLAIN);
         if (s.tryIt() != null) button(s.tryLabel(), s.tryIt(), bx + 8, y - 22, bw - 16, 18, PLAIN);
-        button("Schließen", this::close, bx + 14 + third, y, third, 18, PLAIN);
+        button("Schließen", this::onClose, bx + 14 + third, y, third, 18, PLAIN);
         boolean last = page == steps.size() - 1;
-        button(last ? "Los geht's" : "Weiter", () -> { if (last) { page = 0; close(); } else { page++; clearAndInit(); } },
+        button(last ? "Los geht's" : "Weiter", () -> { if (last) { page = 0; onClose(); } else { page++; rebuildWidgets(); } },
             bx + 20 + 2 * third, y, third, 18, ACCENT);
     }
 
     private int figureScale() { return Math.max(2, Math.min(5, Math.min((height - 60) / 34, width / 80))); }
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) {
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         panel(ctx, bx, by, bw, bh);
         for (int i = 0; i < 8; i++) ctx.fill(bx - 8 + i, by + 40 - i / 2, bx - 7 + i, by + 41 + i / 2, 0xFF000000 | Gfx.BG); // Spitze der Sprechblase
     }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         Step st = steps.get(page);
         int sc = figureScale(), fx = bx - 24 - 16 * sc, bob = (int) Math.round(Math.sin(System.currentTimeMillis() / 400.0) * 2);
         SkinView.body(ctx, fx, (height - 32 * sc) / 2 + bob, sc);
-        ctx.drawText(textRenderer, Text.literal(st.title()).styled(s -> s.withBold(true)), bx + 12, by + 10, Gfx.ACC1, false);
+        ctx.text(font, Component.literal(st.title()).withStyle(s -> s.withBold(true)), bx + 12, by + 10, Gfx.ACC1, false);
         String n = (page + 1) + "/" + steps.size();
-        ctx.drawText(textRenderer, n, bx + bw - 10 - textRenderer.getWidth(n), by + 10, Gfx.MUTED, false);
+        ctx.text(font, n, bx + bw - 10 - font.width(n), by + 10, Gfx.MUTED, false);
         Gfx.hgrad(ctx, bx + 12, by + 21, bx + 12 + (bw - 24) * (page + 1) / steps.size(), by + 23, Gfx.ACC1, Gfx.ACC2);
         int y = by + 30, end = by + bh - (st.tryIt() != null ? 52 : 30);
         for (String t : st.text()) {
-            for (OrderedText l : textRenderer.wrapLines(Text.literal(t), bw - 24)) {
+            for (FormattedCharSequence l : font.split(Component.literal(t), bw - 24)) {
                 if (y + 9 > end) return;
-                ctx.drawText(textRenderer, l, bx + 12, y, Gfx.TEXT, false);
+                ctx.text(font, l, bx + 12, y, Gfx.TEXT, false);
                 y += 10;
             }
             y += 4;
@@ -105,8 +104,8 @@ public class TutorialScreen extends JScreen {
     }
 
     /** Beim ersten Mal in einer Welt automatisch zeigen. */
-    public static void firstTime(net.minecraft.client.MinecraftClient mc) {
-        if (mc.player == null || mc.currentScreen != null || mc.player.age < 60 || Store.bool("_tutorial", "seen", false)) return;
+    public static void firstTime(net.minecraft.client.Minecraft mc) {
+        if (mc.player == null || mc.screen != null || mc.player.tickCount < 60 || Store.bool("_tutorial", "seen", false)) return;
         Store.put("_tutorial", "seen", true);
         Store.saveNow();
         page = 0;

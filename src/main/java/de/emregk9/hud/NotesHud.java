@@ -2,9 +2,8 @@ package de.emregk9.hud;
 
 import de.emregk9.core.RowsHud;
 import de.emregk9.tools.Notes;
-import net.minecraft.client.MinecraftClient;
-
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 public class NotesHud extends RowsHud {
     public NotesHud() {
@@ -19,7 +18,7 @@ public class NotesHud extends RowsHud {
     private static String draft = "";
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         List<String> n = Notes.all();
         for (int k = 0; k < Math.min(10, n.size()); k++) {
             String t = n.get(k);

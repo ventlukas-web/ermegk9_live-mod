@@ -3,9 +3,9 @@ package de.emregk9.hud;
 import de.emregk9.Gfx;
 import de.emregk9.core.HudFeature;
 import de.emregk9.tools.Waypoints;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Kompass-Band oben: Himmelsrichtungen, Grad und Wegpunkte als Marker. */
 public class CompassHud extends HudFeature {
@@ -17,15 +17,15 @@ public class CompassHud extends HudFeature {
     }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) { return new int[]{200, 28}; }
+    protected int[] size(Minecraft mc, Font tr, boolean preview) { return new int[]{200, 28}; }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
-        float yaw = mc.player == null ? 0 : mc.player.getYaw();
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
+        float yaw = mc.player == null ? 0 : mc.player.getYRot();
         double bear = ((yaw % 360) + 360) % 360;   // 0 = Sueden (Minecraft)
         double range = 90, half = w / 2.0 - 10;
         String deg = Math.round((bear + 180) % 360) + "°";
-        ctx.drawText(tr, deg, (w - tr.getWidth(deg)) / 2, 3, Gfx.MUTED, false);
+        ctx.text(tr, deg, (w - tr.width(deg)) / 2, 3, Gfx.MUTED, false);
         for (int b = -105; b <= 105; b += 15) {
             double abs = Math.floor(bear / 15) * 15 + b, off = abs - bear;
             if (Math.abs(off) > range) continue;
@@ -33,7 +33,7 @@ public class CompassHud extends HudFeature {
             int ab = (int) (((Math.round(abs) % 360) + 360) % 360);
             if (ab % 45 == 0) {
                 String d = DIRS[ab / 45];
-                ctx.drawTextWithShadow(tr, d, px - tr.getWidth(d) / 2, 13, d.equals("N") ? Gfx.ACC1 : Gfx.TEXT);
+                ctx.text(tr, d, px - tr.width(d) / 2, 13, d.equals("N") ? Gfx.ACC1 : Gfx.TEXT);
             } else ctx.fill(px, 15, px + 1, 19, Gfx.alpha(Gfx.MUTED, 0xA0));
         }
         if (b("wps", true) && mc.player != null) {

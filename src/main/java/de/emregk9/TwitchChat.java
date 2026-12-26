@@ -1,7 +1,5 @@
 package de.emregk9;
 
-import net.minecraft.client.MinecraftClient;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
@@ -13,6 +11,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.client.Minecraft;
 
 /**
  * Liest den Twitch-Chat anonym ueber Twitch-IRC (WebSocket). Kein Login, kein Token noetig.
@@ -81,9 +80,9 @@ public final class TwitchChat {
         MSGS.add(m);
         while (MSGS.size() > MAX_MSGS) MSGS.remove(0);
         if (EmreConfig.get().mirrorToChat && m.kind != Kind.SYSTEM) {
-            MinecraftClient mc = MinecraftClient.getInstance();
+            Minecraft mc = Minecraft.getInstance();
             mc.execute(() -> {
-                if (mc.inGameHud != null) mc.inGameHud.getChatHud().addMessage(TwitchHud.chatLine(m));
+                if (mc.gui != null) mc.gui.getChat().addMessage(TwitchHud.chatLine(m));
             });
         }
     }
@@ -318,7 +317,7 @@ public final class TwitchChat {
 
     private static boolean isMention(String text) {
         try {
-            String name = MinecraftClient.getInstance().getSession().getUsername();
+            String name = Minecraft.getInstance().getUser().getName();
             if (name == null || name.length() < 3) return false;
             return text.toLowerCase().contains(name.toLowerCase());
         } catch (Exception e) {

@@ -5,9 +5,8 @@ import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Notify;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.ItemStack;
 import java.util.List;
 
 /** Verhindert Abbauen, wenn dein Werkzeug fast kaputt ist. */
@@ -22,12 +21,12 @@ public class ToolGuard extends Feature {
     @Override
     public void init() {
         AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
-            if (!isOn() || !world.isClient() || player.isCreative()) return ActionResult.PASS;
-            ItemStack s = player.getMainHandStack();
-            if (!s.isDamageable() || s.getMaxDamage() - s.getDamage() > i("left", 10)) return ActionResult.PASS;
+            if (!isOn() || !world.isClientSide() || player.isCreative()) return InteractionResult.PASS;
+            ItemStack s = player.getMainHandItem();
+            if (!s.isDamageableItem() || s.getMaxDamage() - s.getDamageValue() > i("left", 10)) return InteractionResult.PASS;
             long now = System.currentTimeMillis();
-            if (now - warned > 3000) { warned = now; Notify.push("Werkzeug-Schutz", s.getName().getString() + " ist fast kaputt", Gfx.BAD); }
-            return ActionResult.FAIL;
+            if (now - warned > 3000) { warned = now; Notify.push("Werkzeug-Schutz", s.getHoverName().getString() + " ist fast kaputt", Gfx.BAD); }
+            return InteractionResult.FAIL;
         });
     }
 }

@@ -2,12 +2,11 @@ package de.emregk9.hud;
 
 import de.emregk9.Gfx;
 import de.emregk9.core.RowsHud;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** Wie viele Totems, Goldaepfel, Perlen, Kristalle, Obsidian und Wurftraenke noch im Inventar sind. */
 public class PvpItemsHud extends RowsHud {
@@ -20,12 +19,12 @@ public class PvpItemsHud extends RowsHud {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.player.age % 5 != 0) return;
+    public void tick(Minecraft mc) {
+        if (mc.player == null || mc.player.tickCount % 5 != 0) return;
         java.util.Arrays.fill(n, 0);
         var inv = mc.player.getInventory();
-        for (int k = 0; k < inv.size(); k++) {
-            ItemStack s = inv.getStack(k);
+        for (int k = 0; k < inv.getContainerSize(); k++) {
+            ItemStack s = inv.getItem(k);
             if (s.isEmpty()) continue;
             Item it = s.getItem();
             int j = it == Items.TOTEM_OF_UNDYING ? 0 : it == Items.GOLDEN_APPLE || it == Items.ENCHANTED_GOLDEN_APPLE ? 1
@@ -35,7 +34,7 @@ public class PvpItemsHud extends RowsHud {
     }
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         for (int k = 0; k < NAMES.length; k++)
             if (n[k] > 0 || preview || b("zero", false)) out.add(new Row(NAMES[k], String.valueOf(n[k]), k == 0 && n[k] == 0 ? Gfx.BAD : 0));
     }

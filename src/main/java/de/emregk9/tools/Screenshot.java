@@ -4,8 +4,7 @@ import de.emregk9.core.Category;
 import de.emregk9.core.Chat;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Notify;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.client.Minecraft;
 
 /** Screenshot-Tool: sauberes Bild ohne HUD (Taste F9) oder mit HUD. Offene Menues werden vorher geschlossen. */
 public class Screenshot extends Feature {
@@ -17,7 +16,7 @@ public class Screenshot extends Feature {
         action("Screenshot ohne HUD", () -> take(true));
         action("Screenshot mit HUD", () -> take(false));
         action("Ordner öffnen", () -> {
-            try { net.minecraft.util.Util.getOperatingSystem().open(new java.io.File(MinecraftClient.getInstance().runDirectory, "screenshots")); }
+            try { net.minecraft.util.Util.getPlatform().openFile(new java.io.File(Minecraft.getInstance().gameDirectory, "screenshots")); }
             catch (Throwable t) { Chat.info("Ordner konnte nicht geöffnet werden."); }
         });
     }
@@ -25,29 +24,29 @@ public class Screenshot extends Feature {
     @Override public boolean hasToggle() { return false; }
 
     public static void take(boolean clean) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (wait >= 0 || mc.world == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (wait >= 0 || mc.level == null) return;
         mc.execute(() -> {
-            if (mc.currentScreen != null) mc.setScreen(null);
-            hudBefore = mc.options.hudHidden;
-            if (clean) mc.options.hudHidden = true;
+            if (mc.screen != null) mc.setScreen(null);
+            hudBefore = mc.options.hideGui;
+            if (clean) mc.options.hideGui = true;
             wait = 4;
         });
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         if (wait > 0) { wait--; return; }
         if (wait != 0) return;
         wait = -1;
         try {
-            ScreenshotRecorder.saveScreenshot(mc.runDirectory, mc.getFramebuffer(), msg -> mc.execute(() -> {
-                if (mc.inGameHud != null) mc.inGameHud.getChatHud().addMessage(msg);
+            net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), msg -> mc.execute(() -> {
+                if (mc.gui != null) mc.gui.getChat().addMessage(msg);
             }));
             Notify.push("Screenshot", "Gespeichert im screenshots-Ordner");
         } catch (Throwable t) {
             Chat.info("Screenshot fehlgeschlagen: " + t.getClass().getSimpleName());
         }
-        mc.options.hudHidden = hudBefore;
+        mc.options.hideGui = hudBefore;
     }
 }

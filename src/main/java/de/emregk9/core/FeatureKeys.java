@@ -1,11 +1,10 @@
 package de.emregk9.core;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
-
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
 
 /** Frei waehlbare Tasten, die ein Feature an/aus schalten (gespeichert im Store unter "_keys"). */
 public final class FeatureKeys {
@@ -22,14 +21,14 @@ public final class FeatureKeys {
 
     public static String name(int code) {
         if (code < 0) return "–";
-        try { return InputUtil.Type.KEYSYM.createFromCode(code).getLocalizedText().getString(); }
+        try { return InputConstants.Type.KEYSYM.getOrCreate(code).getDisplayName().getString(); }
         catch (Throwable t) { return "Taste " + code; }
     }
 
     /** Jeden Tick: gedrueckte Feature-Tasten ausloesen (nur ingame, nicht in Menues oder im Chat). */
-    public static void tick(MinecraftClient mc) {
-        if (mc.currentScreen != null || mc.player == null) { DOWN.clear(); return; }
-        long win = mc.getWindow().getHandle();
+    public static void tick(Minecraft mc) {
+        if (mc.screen != null || mc.player == null) { DOWN.clear(); return; }
+        long win = mc.getWindow().handle();
         for (Feature f : Features.all()) {
             int code = get(f);
             if (code < 0 || !f.hasToggle()) continue;

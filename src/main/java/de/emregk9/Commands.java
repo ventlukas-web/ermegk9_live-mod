@@ -24,10 +24,10 @@ import de.emregk9.ui.MusicScreen;
 import de.emregk9.ui.SchematicScreen;
 import de.emregk9.ui.Screens;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.argument;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.literal;
 
 /** Alle Befehle von EmreGK9 (nur auf deinem Client). */
 final class Commands {
@@ -115,9 +115,9 @@ final class Commands {
 
         d.register(literal("wp")
             .then(literal("add").then(argument("name", StringArgumentType.word())
-                .executes(c -> ok(Waypoints.addHere(MinecraftClient.getInstance(), StringArgumentType.getString(c, "name")) ? "Wegpunkt gesetzt." : "Nicht möglich."))
+                .executes(c -> ok(Waypoints.addHere(Minecraft.getInstance(), StringArgumentType.getString(c, "name")) ? "Wegpunkt gesetzt." : "Nicht möglich."))
                 .then(argument("x", IntegerArgumentType.integer()).then(argument("y", IntegerArgumentType.integer()).then(argument("z", IntegerArgumentType.integer())
-                    .executes(c -> ok(Waypoints.add(MinecraftClient.getInstance(), StringArgumentType.getString(c, "name"),
+                    .executes(c -> ok(Waypoints.add(Minecraft.getInstance(), StringArgumentType.getString(c, "name"),
                         IntegerArgumentType.getInteger(c, "x"), IntegerArgumentType.getInteger(c, "y"), IntegerArgumentType.getInteger(c, "z")) ? "Wegpunkt gesetzt." : "Nicht möglich.")))))))
             .then(literal("remove").then(argument("name", StringArgumentType.word()).executes(c ->
                 ok(Waypoints.remove(StringArgumentType.getString(c, "name")) ? "Wegpunkt gelöscht." : "Wegpunkt nicht gefunden."))))

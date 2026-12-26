@@ -3,13 +3,12 @@ package de.emregk9.core;
 import de.emregk9.EmreConfig;
 import de.emregk9.EmreClient;
 import de.emregk9.TwitchHud;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * Sorgt dafuer, dass sich nichts ueberdeckt: Vanilla-Bereiche (Hotbar, Chat, Scoreboard), der Twitch-Chat und
@@ -78,13 +77,13 @@ public final class Layout {
     }
 
     /** Neuer Frame: Vanilla-Bereiche und Twitch-Chat eintragen. */
-    public static void begin(DrawContext ctx, MinecraftClient mc, boolean editor) {
+    public static void begin(GuiGraphicsExtractor ctx, Minecraft mc, boolean editor) {
         OCC.clear();
-        int sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
+        int sw = ctx.guiWidth(), sh = ctx.guiHeight();
         // Hotbar + Leben/Hunger/Ruestung/XP
         OCC.add(new float[]{sw / 2f - 92, sh - 50, 184, 50});
         // Vanilla-Chat unten links (nur wenn er gerade etwas zeigt oder offen ist)
-        if (mc.inGameHud != null && (mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen || recentChat(mc))) {
+        if (mc.gui != null && (mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen || recentChat(mc))) {
             int cw = Math.min(sw / 2, 320);
             OCC.add(new float[]{0, sh - 50 - 92, cw + 4, 92});
         }
@@ -100,26 +99,26 @@ public final class Layout {
 
     private static long chatSeen;
 
-    private static boolean recentChat(MinecraftClient mc) {
+    private static boolean recentChat(Minecraft mc) {
         return System.currentTimeMillis() - chatSeen < 10_000; // Vanilla blendet Chat-Zeilen nach ~10 s aus
     }
 
     /** Vom Chat-Event aufgerufen: im Vanilla-Chat ist gerade etwas zu sehen. */
     public static void chatActivity() { chatSeen = System.currentTimeMillis(); }
 
-    private static float[] vanillaScoreboard(MinecraftClient mc, int sw, int sh) {
-        if (mc.world == null) return null;
+    private static float[] vanillaScoreboard(Minecraft mc, int sw, int sh) {
+        if (mc.level == null) return null;
         var sbHud = Features.get(de.emregk9.hud.ScoreboardHud.class);
         if (sbHud != null && sbHud.isOn()) return null;
-        var sb = mc.world.getScoreboard();
-        var obj = sb.getObjectiveForSlot(net.minecraft.scoreboard.ScoreboardDisplaySlot.SIDEBAR);
+        var sb = mc.level.getScoreboard();
+        var obj = sb.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.SIDEBAR);
         if (obj == null) return null;
-        int n = 0, w = mc.textRenderer.getWidth(obj.getDisplayName());
-        for (var e : sb.getScoreboardEntries(obj)) {
-            if (e.hidden()) continue;
+        int n = 0, w = mc.font.width(obj.getDisplayName());
+        for (var e : sb.listPlayerScores(obj)) {
+            if (e.isHidden()) continue;
             if (++n > 15) break;
-            var name = net.minecraft.scoreboard.Team.decorateName(sb.getScoreHolderTeam(e.owner()), e.name());
-            w = Math.max(w, mc.textRenderer.getWidth(name) + 12 + mc.textRenderer.getWidth(String.valueOf(e.value())));
+            var name = net.minecraft.world.scores.PlayerTeam.formatNameForTeam(sb.getPlayersTeam(e.owner()), e.ownerName());
+            w = Math.max(w, mc.font.width(name) + 12 + mc.font.width(String.valueOf(e.value())));
         }
         float h = (n + 1) * 9 + 2;
         float bottom = sh / 2f + h / 3f;

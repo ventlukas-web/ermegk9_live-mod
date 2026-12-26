@@ -4,9 +4,8 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.RowsHud;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundEvents;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvents;
 import java.util.ArrayDeque;
 import java.util.List;
 
@@ -33,24 +32,24 @@ public class SecondChat extends RowsHud {
     }
 
     private void add(String raw) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (!isOn() || mc.player == null) return;
         String l = Words.clean(raw);
         boolean mine = b("name", true) && l.toLowerCase().contains(mc.player.getName().getString().toLowerCase());
         if (l.isEmpty() || !(mine || Words.any(l, s("words", DEF)))) return;
         lines.addLast(new Line(l, System.currentTimeMillis()));
         while (lines.size() > 12) lines.removeFirst();
-        if (b("sound", true)) mc.player.playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.4f, 1.7f);
+        if (b("sound", true)) mc.player.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.4f, 1.7f);
     }
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         int sec = i("sec", 60), skip = Math.max(0, lines.size() - i("max", 5));
         long now = System.currentTimeMillis();
         for (Line l : lines) {
             if (skip-- > 0) continue;
             if (sec > 0 && now - l.at() > sec * 1000L) continue;
-            String t = mc.textRenderer.getWidth(l.text()) > 240 ? mc.textRenderer.trimToWidth(l.text(), 234) + "…" : l.text();
+            String t = mc.font.width(l.text()) > 240 ? mc.font.plainSubstrByWidth(l.text(), 234) + "…" : l.text();
             out.add(new Row(t, "", Gfx.TEXT));
         }
         if (out.isEmpty() && preview) out.add(new Row("Spieler -> Du: Hallo!", "", Gfx.TEXT));

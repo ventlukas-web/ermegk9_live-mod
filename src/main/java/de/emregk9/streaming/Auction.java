@@ -8,18 +8,17 @@ import de.emregk9.core.Notify;
 import de.emregk9.core.Store;
 import de.emregk9.core.Ui;
 import de.emregk9.tools.Timers;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * Auktion ("Action"): Gebote sind Zahlungen an dich, mehrere Zahlungen eines Spielers addieren sich.
@@ -71,10 +70,10 @@ public class Auction extends HudFeature {
         text("buynow", "Sofortkauf (leer = aus)", "");
         text("reserve", "Mindestpreis (leer = aus)", "");
         action("Item aus Hand", () -> {
-            var p = MinecraftClient.getInstance().player;
-            if (p == null || p.getMainHandStack().isEmpty()) { Chat.info("Du hältst kein Item in der Hand."); return; }
-            var st = p.getMainHandStack();
-            Store.put(id, "item", (st.getCount() > 1 ? st.getCount() + "x " : "") + st.getName().getString());
+            var p = Minecraft.getInstance().player;
+            if (p == null || p.getMainHandItem().isEmpty()) { Chat.info("Du hältst kein Item in der Hand."); return; }
+            var st = p.getMainHandItem();
+            Store.put(id, "item", (st.getCount() > 1 ? st.getCount() + "x " : "") + st.getHoverName().getString());
             Chat.info("Item gesetzt: " + s("item", ""));
         });
         action("In Warteschlange", () -> {
@@ -102,7 +101,7 @@ public class Auction extends HudFeature {
     @Override public boolean listed() { return false; }
 
     @Override
-    public void init() { Payments.register((p, a) -> MinecraftClient.getInstance().execute(() -> onPayment(p, a))); }
+    public void init() { Payments.register((p, a) -> Minecraft.getInstance().execute(() -> onPayment(p, a))); }
 
     private void say(String s) {
         if (b("announce", true)) Chat.say(s);
@@ -257,10 +256,10 @@ public class Auction extends HudFeature {
             if (e.getKey().equals(winner)) continue;
             any = true;
             String cmd = "/pay " + e.getKey() + " " + e.getValue();
-            MutableText t = Text.literal(e.getKey() + " " + Payments.fmt(e.getValue()) + "  ").styled(s -> s.withColor(Gfx.TEXT & 0xFFFFFF))
-                .append(Text.literal("[Zurückzahlen]").styled(s -> s.withColor(Gfx.ACC2 & 0xFFFFFF).withBold(true)
+            MutableComponent t = Component.literal(e.getKey() + " " + Payments.fmt(e.getValue()) + "  ").withStyle(s -> s.withColor(Gfx.TEXT & 0xFFFFFF))
+                .append(Component.literal("[Zurückzahlen]").withStyle(s -> s.withColor(Gfx.ACC2 & 0xFFFFFF).withBold(true)
                     .withClickEvent(new ClickEvent.SuggestCommand(cmd))
-                    .withHoverEvent(new HoverEvent.ShowText(Text.literal(cmd)))));
+                    .withHoverEvent(new HoverEvent.ShowText(Component.literal(cmd)))));
             Chat.info(t);
         }
         if (any) Chat.info("Klick trägt /pay ein – Enter drückst du selbst.");
@@ -273,7 +272,7 @@ public class Auction extends HudFeature {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         if (!active) {
             if (nextAt > 0 && System.currentTimeMillis() >= nextAt) { nextAt = 0; String e = startNext(); if (e != null) Chat.info(e); }
             return;
@@ -292,38 +291,38 @@ public class Auction extends HudFeature {
     // ---------------------------------------------------------------- HUD
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         if (!active && !preview) return null;
         int rows = Math.min(3, bids.size());
         return new int[]{150, 74 + rows * 10 + (feed.isEmpty() ? 0 : 4)};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         String it = active ? item : "Elytra";
         long left = active ? Math.max(0, end - System.currentTimeMillis()) : 90_000;
         long total = active ? Math.max(1, end - System.currentTimeMillis() + 1) : 1;
         Ui.title(ctx, tr, "AUKTION", 8, 5, w - 14);
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(it, w - 16), 8, 19, Gfx.TEXT);
+        ctx.text(tr, tr.plainSubstrByWidth(it, w - 16), 8, 19, Gfx.TEXT);
         String t = Timers.fmtSec((left + 999) / 1000);
-        var big = ctx.getMatrices();
+        var big = ctx.pose();
         big.pushMatrix();
         big.translate(8, 31);
         big.scale(2f, 2f);
-        ctx.drawTextWithShadow(tr, t, 0, 0, left < 10_000 ? Gfx.BAD : Gfx.ACC1);
+        ctx.text(tr, t, 0, 0, left < 10_000 ? Gfx.BAD : Gfx.ACC1);
         big.popMatrix();
         Ui.bar(ctx, 8, 50, w - 14, 2, Math.min(1f, left / 120_000f));
         String bestTxt = bestName == null ? "Start " + Payments.fmt(active ? startBid : 100_000) : Payments.fmt(best) + " · " + bestName;
-        ctx.drawTextWithShadow(tr, tr.trimToWidth(bestTxt, w - 16), 8, 56, Gfx.ACC2);
-        ctx.drawText(tr, "nächstes: " + Payments.fmt(active ? nextMin() : 100_000), 8, 66, Gfx.MUTED, false);
+        ctx.text(tr, tr.plainSubstrByWidth(bestTxt, w - 16), 8, 56, Gfx.ACC2);
+        ctx.text(tr, "nächstes: " + Payments.fmt(active ? nextMin() : 100_000), 8, 66, Gfx.MUTED, false);
         List<Map.Entry<String, Long>> top = new ArrayList<>(bids.entrySet());
         top.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
         int y = 78;
         for (int k = 0; k < Math.min(3, top.size()); k++) {
             var e = top.get(k);
             String v = Payments.fmt(e.getValue());
-            ctx.drawText(tr, tr.trimToWidth((k + 1) + ". " + e.getKey(), w - 20 - tr.getWidth(v)), 8, y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
-            ctx.drawText(tr, v, w - 6 - tr.getWidth(v), y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
+            ctx.text(tr, tr.plainSubstrByWidth((k + 1) + ". " + e.getKey(), w - 20 - tr.width(v)), 8, y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
+            ctx.text(tr, v, w - 6 - tr.width(v), y, k == 0 ? Gfx.TEXT : Gfx.MUTED, false);
             y += 10;
         }
     }

@@ -8,25 +8,25 @@ import de.emregk9.core.Ui;
 import de.emregk9.ui.MenuScreen;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.network.chat.Component;
 
 /** Grosser "HugoSMP beitreten"-Button im Hauptmenue (Server einstellbar) und ein EmreGK9-Knopf unten rechts. */
 public class JoinButton extends Feature {
-    private ButtonWidget join, menu;
+    private Button join, menu;
 
     public JoinButton() {
         super("join", "Beitreten-Button", "Großer Button im Hauptmenü: direkt auf den Server.", Category.SERVER, true);
         text("name", "Server-Name", "HugoSMP");
         text("ip", "Server-Adresse", "hugosmp.net");
-        action("Jetzt beitreten", () -> connect(MinecraftClient.getInstance(), MinecraftClient.getInstance().currentScreen));
+        action("Jetzt beitreten", () -> connect(Minecraft.getInstance(), Minecraft.getInstance().screen));
     }
 
     @Override public boolean listed() { return false; }
@@ -35,9 +35,9 @@ public class JoinButton extends Feature {
 
     private String ip() { String i = s("ip", "hugosmp.net").trim(); return i.isEmpty() ? "hugosmp.net" : i; }
 
-    public void connect(MinecraftClient mc, Screen from) {
-        ServerInfo info = new ServerInfo(name(), ip(), ServerInfo.ServerType.OTHER);
-        ConnectScreen.connect(from == null ? new TitleScreen() : from, mc, ServerAddress.parse(ip()), info, false, null);
+    public void connect(Minecraft mc, Screen from) {
+        ServerData info = new ServerData(name(), ip(), ServerData.Type.OTHER);
+        ConnectScreen.startConnecting(from == null ? new TitleScreen() : from, mc, ServerAddress.parseString(ip()), info, false, null);
     }
 
     @Override
@@ -49,8 +49,8 @@ public class JoinButton extends Feature {
             int menuY = screen.height - 34;
             // nach oben ausweichen, falls dort schon etwas liegt (z. B. Knoepfe anderer Mods)
             for (int tries = 0; tries < 10 && overlaps(screen, screen.width - 96, menuY, 88, 20); tries++) menuY -= 24;
-            menu = ButtonWidget.builder(Text.literal("EmreGK9"), b -> client.setScreen(new MenuScreen(screen)))
-                .dimensions(screen.width - 96, menuY, 88, 20).build();
+            menu = Button.builder(Component.literal("EmreGK9"), b -> client.setScreen(new MenuScreen(screen)))
+                .bounds(screen.width - 96, menuY, 88, 20).build();
             Screens.getButtons(screen).add(menu);
             // Vor jedem Bild pruefen: Launcher/Mods verschieben die Knoepfe manchmal erst nach dem Aufbau
             ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, d) -> keepFree(s));
@@ -58,8 +58,8 @@ public class JoinButton extends Feature {
         });
     }
 
-    private static boolean isKey(net.minecraft.client.gui.widget.ClickableWidget w, String key) {
-        return w.getMessage().getContent() instanceof net.minecraft.text.TranslatableTextContent t && t.getKey().equals(key);
+    private static boolean isKey(net.minecraft.client.gui.components.AbstractWidget w, String key) {
+        return w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(key);
     }
 
     private static boolean overlaps(Screen screen, int x, int y, int w, int h) { return overlaps(screen, x, y, w, h, null); }
@@ -76,8 +76,8 @@ public class JoinButton extends Feature {
      * Beitreten-Button oberhalb von Einzelspieler in den freien Platz setzen. Kein anderer Knopf wird verschoben;
      * ist die Stelle belegt, rueckt nur der Beitreten-Button weiter nach oben (oder wird weggelassen).
      */
-    private void layoutJoin(MinecraftClient client, Screen screen) {
-        net.minecraft.client.gui.widget.ClickableWidget sp = null;
+    private void layoutJoin(Minecraft client, Screen screen) {
+        net.minecraft.client.gui.components.AbstractWidget sp = null;
         for (var b : Screens.getButtons(screen)) if (isKey(b, "menu.singleplayer")) { sp = b; break; }
         int bw = 200, bh = 20, gap = 4, x = screen.width / 2 - bw / 2;
         int top = screen.height;
@@ -86,7 +86,7 @@ public class JoinButton extends Feature {
         int y = top - bh - gap;
         while (y >= 4 && overlaps(screen, x, y, bw, bh)) y -= 4;
         if (y < 4) return; // kein freier Platz: lieber kein Knopf als etwas verdecken
-        join = ButtonWidget.builder(Text.literal(name() + " beitreten"), b -> connect(client, screen)).dimensions(x, y, bw, bh).build();
+        join = Button.builder(Component.literal(name() + " beitreten"), b -> connect(client, screen)).bounds(x, y, bw, bh).build();
         Screens.getButtons(screen).add(join);
     }
 
@@ -107,9 +107,9 @@ public class JoinButton extends Feature {
     }
 
     /** Die beiden Knoepfe im Emre-Design ueber die Vanilla-Optik zeichnen. */
-    private void paint(DrawContext ctx, MinecraftClient mc, int mx, int my) {
+    private void paint(GuiGraphicsExtractor ctx, Minecraft mc, int mx, int my) {
         Gfx.apply();
-        Screen ts = mc.currentScreen;
+        Screen ts = mc.screen;
         if (ts != null && SkinView.ready()) {
             // Figur links neben den Hauptmenue-Knoepfen, nur wenn dort Platz ist
             int s = Math.min(6, Math.min((ts.width / 2 - 100 - 30) / 16, (ts.height - 70) / 32));
@@ -120,14 +120,14 @@ public class JoinButton extends Feature {
             int x = join.getX(), y = join.getY(), w = join.getWidth(), h = join.getHeight();
             Ui.tile(ctx, x, y, w, h, hover, true);
             String t = name() + " beitreten";
-            ctx.drawText(mc.textRenderer, Text.literal(t).styled(st -> st.withBold(true)), x + (w - mc.textRenderer.getWidth(t) - 1) / 2, y + (h - 8) / 2, 0xFF1A1016, false);
+            ctx.text(mc.font, Component.literal(t).withStyle(st -> st.withBold(true)), x + (w - mc.font.width(t) - 1) / 2, y + (h - 8) / 2, 0xFF1A1016, false);
         }
         if (menu != null && menu.visible) {
             boolean hover = menu.isMouseOver(mx, my);
             int x = menu.getX(), y = menu.getY(), w = menu.getWidth(), h = menu.getHeight();
             Ui.tile(ctx, x, y, w, h, hover, false);
             String t = "EmreGK9";
-            ctx.drawText(mc.textRenderer, t, x + (w - mc.textRenderer.getWidth(t)) / 2, y + (h - 8) / 2, Gfx.ACC1, false);
+            ctx.text(mc.font, t, x + (w - mc.font.width(t)) / 2, y + (h - 8) / 2, Gfx.ACC1, false);
         }
     }
 }

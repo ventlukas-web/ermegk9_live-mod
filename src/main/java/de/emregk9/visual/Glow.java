@@ -1,31 +1,31 @@
 package de.emregk9.visual;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.Vec3d;
 import de.emregk9.Gfx;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.phys.Vec3;
 
 /** Gemeinsame Leuchtkugeln: Welt-Punkt auf den Bildschirm projizieren und weich mit Glow zeichnen (nur Ego-Sicht). */
 final class Glow {
     final double ex, ey, ez, fx, fy, fz, rx, ry, rz, ux, uy, uz, focal;
     final int w, h;
 
-    private Glow(MinecraftClient mc, DrawContext ctx) {
+    private Glow(Minecraft mc, GuiGraphicsExtractor ctx) {
         var pl = mc.player;
-        float td = mc.getRenderTickCounter().getTickProgress(true);
-        Vec3d eye = pl.getCameraPosVec(td);
+        float td = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 eye = pl.getEyePosition(td);
         ex = eye.x; ey = eye.y; ez = eye.z;
-        double yaw = Math.toRadians(pl.getYaw(td)), pitch = Math.toRadians(pl.getPitch(td));
+        double yaw = Math.toRadians(pl.getViewYRot(td)), pitch = Math.toRadians(pl.getViewXRot(td));
         fx = -Math.sin(yaw) * Math.cos(pitch); fy = -Math.sin(pitch); fz = Math.cos(yaw) * Math.cos(pitch);
         rx = -Math.cos(yaw); ry = 0; rz = -Math.sin(yaw);
         ux = ry * fz - rz * fy; uy = rz * fx - rx * fz; uz = rx * fy - ry * fx;
-        w = ctx.getScaledWindowWidth(); h = ctx.getScaledWindowHeight();
-        focal = (h / 2.0) / Math.tan(Math.toRadians(mc.options.getFov().getValue()) / 2.0);
+        w = ctx.guiWidth(); h = ctx.guiHeight();
+        focal = (h / 2.0) / Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
     }
 
     /** null, wenn nicht in Ego-Sicht. */
-    static Glow of(MinecraftClient mc, DrawContext ctx) {
-        if (mc.player == null || !mc.options.getPerspective().isFirstPerson()) return null;
+    static Glow of(Minecraft mc, GuiGraphicsExtractor ctx) {
+        if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return null;
         return new Glow(mc, ctx);
     }
 
@@ -43,7 +43,7 @@ final class Glow {
     /** Pixel-Radius fuer eine Kugel der Weltgroesse size in Tiefe d. */
     float radius(double size, double d) { return (float) Math.max(0.8, Math.min(7, size * focal * 0.012 / d)); }
 
-    static void orb(DrawContext ctx, float cx, float cy, float r, int col, float a, boolean glow) {
+    static void orb(GuiGraphicsExtractor ctx, float cx, float cy, float r, int col, float a, boolean glow) {
         if (a <= 0.02f) return;
         if (glow) {
             disc(ctx, cx, cy, r * 3.2f, Gfx.alpha(col, (int) (18 * a)));
@@ -54,7 +54,7 @@ final class Glow {
         disc(ctx, cx, cy, r * 0.45f, Gfx.alpha(Gfx.lerp(col, 0xFFFFFFFF, 0.6f), (int) (230 * a)));
     }
 
-    static void disc(DrawContext ctx, float cx, float cy, float r, int col) {
+    static void disc(GuiGraphicsExtractor ctx, float cx, float cy, float r, int col) {
         if (r < 0.6f) return;
         int ri = Math.max(1, Math.round(r));
         for (int dy = -ri; dy < ri; dy++) {

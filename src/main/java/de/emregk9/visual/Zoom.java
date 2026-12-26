@@ -3,9 +3,8 @@ package de.emregk9.visual;
 import de.emregk9.EmreClient;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
-import net.minecraft.client.MinecraftClient;
-
 import java.util.List;
+import net.minecraft.client.Minecraft;
 
 /** Zoom, solange die Taste gehalten wird. */
 public class Zoom extends Feature {
@@ -17,16 +16,16 @@ public class Zoom extends Feature {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
-        boolean held = EmreClient.zoomKey != null && EmreClient.zoomKey.isPressed() && mc.currentScreen == null && mc.player != null;
-        if (held && before < 0) { before = mc.options.getFov().getValue(); mc.options.getFov().setValue(Math.min(before, i("fov", 30))); }
+    public void tick(Minecraft mc) {
+        boolean held = EmreClient.zoomKey != null && EmreClient.zoomKey.isDown() && mc.screen == null && mc.player != null;
+        if (held && before < 0) { before = mc.options.fov().get(); mc.options.fov().set(Math.min(before, i("fov", 30))); }
         else if (!held) onDisable();
     }
 
     @Override
     public void onDisable() {
         if (before < 0) return;
-        MinecraftClient.getInstance().options.getFov().setValue(before);
+        Minecraft.getInstance().options.fov().set(before);
         before = -1;
     }
 }

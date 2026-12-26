@@ -3,12 +3,12 @@ package de.emregk9.ui;
 import de.emregk9.Gfx;
 import de.emregk9.tools.Litematic;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import org.lwjgl.glfw.GLFW;
 
 import java.nio.file.Files;
@@ -70,11 +70,11 @@ public class SchematicScreen extends JScreen {
             y += 20;
         }
         if (files.size() > rows) {
-            button("▲", () -> { scroll = Math.max(0, scroll - rows); clearAndInit(); }, 10, height - 50, LIST_W / 2 - 2, 16, PLAIN);
-            button("▼", () -> { scroll += rows; clearAndInit(); }, 10 + LIST_W / 2 + 2, height - 50, LIST_W / 2 - 2, 16, PLAIN);
+            button("▲", () -> { scroll = Math.max(0, scroll - rows); rebuildWidgets(); }, 10, height - 50, LIST_W / 2 - 2, 16, PLAIN);
+            button("▼", () -> { scroll += rows; rebuildWidgets(); }, 10 + LIST_W / 2 + 2, height - 50, LIST_W / 2 - 2, 16, PLAIN);
         }
         button("Ordner öffnen", () -> {
-            try { net.minecraft.util.Util.getOperatingSystem().open(dir().toFile()); } catch (Throwable ignored) {}
+            try { net.minecraft.util.Util.getPlatform().openFile(dir().toFile()); } catch (Throwable ignored) {}
         }, 10, height - 30, LIST_W, 18, PLAIN);
 
         // Untere Leiste als Fluss-Layout: passt nicht alles in eine Zeile, geht es in eine zweite – nichts ueberlappt
@@ -86,8 +86,8 @@ public class SchematicScreen extends JScreen {
         bar.add(new B(() -> "Ebene +", () -> stepLayer(1), 52, () -> PLAIN));
         bar.add(new B(() -> layer < 0 ? "Alle Ebenen" : "Ebene " + (layer + 1), () -> layer = -1, 74, () -> layer < 0 ? GHOST : ACCENT));
         bar.add(new B(() -> showMats ? "Materialien ✓" : "Materialien", () -> showMats = !showMats, 80, () -> showMats ? ACCENT : PLAIN));
-        bar.add(new B(() -> "Neu laden", () -> { if (selected != null) load(selected); clearAndInit(); }, 64, () -> PLAIN));
-        bar.add(new B(() -> "Fertig", this::close, 62, () -> ACCENT));
+        bar.add(new B(() -> "Neu laden", () -> { if (selected != null) load(selected); rebuildWidgets(); }, 64, () -> PLAIN));
+        bar.add(new B(() -> "Fertig", this::onClose, 62, () -> ACCENT));
         int left = LIST_W + 20, right = width - 12, gap = 4;
         List<List<B>> rowsList = new ArrayList<>();
         List<B> cur = new ArrayList<>();
@@ -150,7 +150,7 @@ public class SchematicScreen extends JScreen {
 
     private static int colorOf(BlockState st) {
         try {
-            int c = st.getMapColor(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).color;
+            int c = st.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).col;
             if (c != 0) return 0xFF000000 | c;
         } catch (Throwable ignored) {}
         return 0xFFB8D8EA; // Glas & Co.
@@ -181,25 +181,25 @@ public class SchematicScreen extends JScreen {
     }
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) {
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         panel(ctx, 4, 4, width - 8, height - 8);
         ctx.fill(LIST_W + 16, 32, width - 12, barTop - 2, 0x30000000);
     }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         logo(ctx, 12, 12);
-        ctx.drawText(textRenderer, "Schematic-Vorschau", 12 + logoW() + 8, 12, Gfx.MUTED, false);
+        ctx.text(font, "Schematic-Vorschau", 12 + logoW() + 8, 12, Gfx.MUTED, false);
         if (files.isEmpty()) {
-            ctx.drawText(textRenderer, "Keine .litematic im", 12, 40, Gfx.MUTED, false);
-            ctx.drawText(textRenderer, "schematics-Ordner.", 12, 52, Gfx.MUTED, false);
+            ctx.text(font, "Keine .litematic im", 12, 40, Gfx.MUTED, false);
+            ctx.text(font, "schematics-Ordner.", 12, 52, Gfx.MUTED, false);
         }
         int vx = LIST_W + 16, vy = 32, vw = width - 12 - vx, vh = barTop - 2 - vy;
         handleDrag(mx, my, vx, vy, vw, vh);
-        if (error != null) { ctx.drawTextWithShadow(textRenderer, error, vx + 10, vy + 10, Gfx.BAD); return; }
+        if (error != null) { ctx.text(font, error, vx + 10, vy + 10, Gfx.BAD); return; }
         if (schem == null) {
             String t = "Links eine Schematic wählen";
-            ctx.drawTextWithShadow(textRenderer, t, vx + (vw - textRenderer.getWidth(t)) / 2, vy + vh / 2, Gfx.MUTED);
+            ctx.text(font, t, vx + (vw - font.width(t)) / 2, vy + vh / 2, Gfx.MUTED);
             return;
         }
         sort();
@@ -227,29 +227,29 @@ public class SchematicScreen extends JScreen {
         ctx.disableScissor();
 
         String info = schem.name + "  ·  " + schem.sx + "×" + schem.sy + "×" + schem.sz + "  ·  " + schem.count + " Blöcke";
-        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(info, vw - matW - 12), vx + 6, vy + 6, Gfx.TEXT);
-        ctx.drawText(textRenderer, "Ziehen = drehen", vx + 6, vy + 18, Gfx.MUTED, false);
+        ctx.text(font, font.plainSubstrByWidth(info, vw - matW - 12), vx + 6, vy + 6, Gfx.TEXT);
+        ctx.text(font, "Ziehen = drehen", vx + 6, vy + 18, Gfx.MUTED, false);
         if (showMats) materials(ctx, vx + vw - 150, vy + 6, vh - 12);
     }
 
-    private void materials(DrawContext ctx, int x, int y, int maxH) {
+    private void materials(GuiGraphicsExtractor ctx, int x, int y, int maxH) {
         List<Map.Entry<String, Integer>> l = new ArrayList<>(schem.materials.entrySet());
         l.sort((a, b) -> b.getValue() - a.getValue());
         int n = Math.max(1, Math.min(Math.min(30, l.size()), (maxH - 18) / 11));
         Gfx.round(ctx, x - 4, y - 4, 148, n * 11 + 18, 2, Gfx.alpha(0xFF000000 | Gfx.BG, 0xE0));
-        ctx.drawText(textRenderer, "— MATERIALIEN", x, y, Gfx.MUTED, false);
+        ctx.text(font, "— MATERIALIEN", x, y, Gfx.MUTED, false);
         for (int i = 0; i < n; i++) {
             var e = l.get(i);
             int cnt = e.getValue();
             String amount = cnt >= 64 ? (cnt / 64) + "×64" + (cnt % 64 > 0 ? "+" + cnt % 64 : "") : String.valueOf(cnt);
-            String nm = textRenderer.trimToWidth(e.getKey().replace('_', ' '), 80);
-            ctx.drawText(textRenderer, nm, x, y + 12 + i * 11, Gfx.TEXT, false);
-            ctx.drawText(textRenderer, amount, x + 140 - textRenderer.getWidth(amount), y + 12 + i * 11, Gfx.ACC2, false);
+            String nm = font.plainSubstrByWidth(e.getKey().replace('_', ' '), 80);
+            ctx.text(font, nm, x, y + 12 + i * 11, Gfx.TEXT, false);
+            ctx.text(font, amount, x + 140 - font.width(amount), y + 12 + i * 11, Gfx.ACC2, false);
         }
     }
 
     private void handleDrag(int mx, int my, int vx, int vy, int vw, int vh) {
-        long h = MinecraftClient.getInstance().getWindow().getHandle();
+        long h = Minecraft.getInstance().getWindow().handle();
         boolean down = GLFW.glfwGetMouseButton(h, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean inside = mx >= vx && mx <= vx + vw && my >= vy && my <= vy + vh - 2;
         if (down && !wasDown && inside) { dragging = true; lastMx = mx; lastMy = my; }

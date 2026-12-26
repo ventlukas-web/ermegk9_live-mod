@@ -2,16 +2,15 @@ package de.emregk9.ui;
 
 import de.emregk9.Gfx;
 import de.emregk9.tools.Notes;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 
 /** Notizen-Fenster: neue Notiz schreiben (Enter oder Knopf), Liste mit Loeschen pro Notiz, Seiten. */
 public class NotesScreen extends JScreen {
     private static int page;
-    private TextFieldWidget input;
+    private EditBox input;
     private int px, py, pw, ph, rows;
 
     public NotesScreen(Screen parent) { super("Notizen", parent); }
@@ -21,7 +20,7 @@ public class NotesScreen extends JScreen {
         pw = Math.min(380, width - 20); ph = Math.min(300, height - 16);
         px = (width - pw) / 2; py = (height - ph) / 2;
         input = field(px + 14, py + 30, pw - 28 - 76, 18, "", 200, null);
-        input.setPlaceholder(net.minecraft.text.Text.literal("Neue Notiz …"));
+        input.setHint(net.minecraft.network.chat.Component.literal("Neue Notiz …"));
         setInitialFocus(input);
         button("Hinzufügen", this::add, px + pw - 14 - 72, py + 30, 72, 18, ACCENT);
 
@@ -34,52 +33,52 @@ public class NotesScreen extends JScreen {
             int i = page * rows + k;
             if (i >= n.size()) break;
             final int idx = i;
-            button("✕", () -> { Notes.remove(idx); clearAndInit(); }, px + pw - 14 - 20, y0 + k * rowH, 20, 16, PLAIN);
+            button("✕", () -> { Notes.remove(idx); rebuildWidgets(); }, px + pw - 14 - 20, y0 + k * rowH, 20, 16, PLAIN);
         }
         int by = py + ph - 26;
         if (pages > 1) {
             final int pg = page + 1, all = pages;
-            button("◀", () -> { page = Math.max(0, page - 1); clearAndInit(); }, px + 14, by, 24, 18, PLAIN);
-            button("▶", () -> { page++; clearAndInit(); }, px + 42, by, 24, 18, PLAIN);
+            button("◀", () -> { page = Math.max(0, page - 1); rebuildWidgets(); }, px + 14, by, 24, 18, PLAIN);
+            button("▶", () -> { page++; rebuildWidgets(); }, px + 42, by, 24, 18, PLAIN);
             button(() -> pg + "/" + all, () -> {}, px + 70, by, 34, 18, () -> GHOST);
         }
-        button("Alle löschen", () -> { Notes.clear(); clearAndInit(); }, px + pw - 14 - 72 - 4 - 84, by, 84, 18, PLAIN);
-        button("Fertig", this::close, px + pw - 14 - 72, by, 72, 18, ACCENT);
+        button("Alle löschen", () -> { Notes.clear(); rebuildWidgets(); }, px + pw - 14 - 72 - 4 - 84, by, 84, 18, PLAIN);
+        button("Fertig", this::onClose, px + pw - 14 - 72, by, 72, 18, ACCENT);
     }
 
     private void add() {
-        String t = input.getText();
+        String t = input.getValue();
         if (t == null || t.isBlank()) return;
         Notes.add(t);
         page = Math.max(0, (Notes.all().size() - 1) / Math.max(1, rows));
-        clearAndInit();
+        rebuildWidgets();
     }
 
     @Override
     public void tick() {
         super.tick();
         // Enter im Eingabefeld = hinzufuegen (ohne Tastatur-API: Feld pruefen, ob Enter gedrueckt wurde)
-        if (input != null && input.isFocused() && org.lwjgl.glfw.GLFW.glfwGetKey(client.getWindow().getHandle(), org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) == org.lwjgl.glfw.GLFW.GLFW_PRESS
-            && !input.getText().isBlank()) add();
+        if (input != null && input.isFocused() && org.lwjgl.glfw.GLFW.glfwGetKey(minecraft.getWindow().handle(), org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) == org.lwjgl.glfw.GLFW.GLFW_PRESS
+            && !input.getValue().isBlank()) add();
     }
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) { panel(ctx, px, py, pw, ph); }
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) { panel(ctx, px, py, pw, ph); }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         logo(ctx, px + 14, py + 10);
-        ctx.drawText(textRenderer, "Notizen", px + 14 + logoW() + 8, py + 10, Gfx.MUTED, false);
+        ctx.text(font, "Notizen", px + 14 + logoW() + 8, py + 10, Gfx.MUTED, false);
         List<String> n = Notes.all();
         int y0 = py + 58;
-        if (n.isEmpty()) ctx.drawText(textRenderer, "Noch keine Notizen.", px + 14, y0 + 4, Gfx.MUTED, false);
+        if (n.isEmpty()) ctx.text(font, "Noch keine Notizen.", px + 14, y0 + 4, Gfx.MUTED, false);
         for (int k = 0; k < rows; k++) {
             int i = page * rows + k;
             if (i >= n.size()) break;
             int y = y0 + k * 20;
             Gfx.box(ctx, px + 14, y, pw - 28 - 24, 16, Gfx.TILE, 0);
             String t = (i + 1) + ". " + n.get(i);
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(t, pw - 28 - 34), px + 19, y + 4, Gfx.TEXT, false);
+            ctx.text(font, font.plainSubstrByWidth(t, pw - 28 - 34), px + 19, y + 4, Gfx.TEXT, false);
         }
     }
 }

@@ -1,5 +1,6 @@
 package de.emregk9;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.emregk9.core.Chat;
 import de.emregk9.core.Features;
 import de.emregk9.core.HudSettings;
@@ -45,20 +46,19 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** EmreGK9 – die Mod von emregk9_live fuer HugoSMP. Kein Gambling. */
 public class EmreClient implements ClientModInitializer {
     public static final String ID = "emregk9";
 
-    public static KeyBinding menuKey, chatKey, hudKey, fullbrightKey, shotKey, calcKey, notesKey, timerKey, zoomKey;
+    public static KeyMapping menuKey, chatKey, hudKey, fullbrightKey, shotKey, calcKey, notesKey, timerKey, zoomKey;
     /** Twitch-Chat per Taste ausgeblendet (Verbindung bleibt). */
     public static boolean hidden;
 
@@ -123,10 +123,10 @@ public class EmreClient implements ClientModInitializer {
         TwitchChat.start();
 
         // HUD in fester Reihenfolge: Platz verteilen -> Twitch-Chat -> Features -> Hinweise (nichts ueberdeckt sich)
-        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.of(ID, "hud"), (ctx, tick) -> {
-            MinecraftClient mc = MinecraftClient.getInstance();
+        HudElementRegistry.attachElementAfter(VanillaHudElements.MISC_OVERLAYS, Identifier.fromNamespaceAndPath(ID, "hud"), (ctx, tick) -> {
+            Minecraft mc = Minecraft.getInstance();
             Profiler.frame();
-            if (mc.options.hudHidden || mc.currentScreen instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
+            if (mc.options.hideGui || mc.screen instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
             Layout.begin(ctx, mc, false);
             TwitchHud.render(ctx, tick);
             if (EmreConfig.get().enabled && !hidden && TwitchHud.visibleRecently())
@@ -139,23 +139,23 @@ public class EmreClient implements ClientModInitializer {
         // Eigenes Scoreboard ersetzt das Vanilla-Scoreboard, wenn eingeschaltet
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, orig -> (ctx, tick) -> {
             ScoreboardHud sb = Features.get(ScoreboardHud.class);
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (sb != null && sb.isOn()) { if (!(mc.currentScreen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
-            else orig.render(ctx, tick);
+            Minecraft mc = Minecraft.getInstance();
+            if (sb != null && sb.isOn()) { if (!(mc.screen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
+            else orig.extractRenderState(ctx, tick);
         });
 
-        KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of(ID, "main"));
-        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_J, cat));
-        chatKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.toggle", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_H, cat));
-        hudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        fullbrightKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.fullbright", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        shotKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.shot", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F9, cat));
-        calcKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.calc", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        notesKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.notes", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
-        timerKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.timer", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        KeyMapping.Category cat = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "main"));
+        menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, cat));
+        chatKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.toggle", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, cat));
+        hudKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.hud", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        fullbrightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.fullbright", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        shotKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.shot", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, cat));
+        calcKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.calc", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        notesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.notes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
+        timerKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.timer", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, cat));
 
         cmdKeys.bind(cat);
-        zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.emregk9.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
+        zoomKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.emregk9.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, cat));
 
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             SkinView.load();
@@ -163,20 +163,20 @@ public class EmreClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            while (menuKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new MenuScreen(null));
-            while (hudKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new HudEditorScreen(null));
-            while (chatKey.wasPressed()) {
+            while (menuKey.consumeClick()) if (mc.screen == null) mc.setScreen(new MenuScreen(null));
+            while (hudKey.consumeClick()) if (mc.screen == null) mc.setScreen(new HudEditorScreen(null));
+            while (chatKey.consumeClick()) {
                 hidden = !hidden;
                 Chat.bar("Twitch-Chat " + (hidden ? "ausgeblendet" : "eingeblendet"));
             }
-            while (fullbrightKey.wasPressed()) {
+            while (fullbrightKey.consumeClick()) {
                 Fullbright f = Features.get(Fullbright.class);
                 if (f != null) { f.toggle(); Chat.bar("Fullbright " + (f.isOn() ? "an" : "aus")); }
             }
-            while (shotKey.wasPressed()) Screenshot.take(true);
-            while (calcKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new de.emregk9.ui.CalculatorScreen(null));
-            while (notesKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new de.emregk9.ui.NotesScreen(null));
-            while (timerKey.wasPressed()) if (mc.currentScreen == null) mc.setScreen(new de.emregk9.ui.TimerScreen(null));
+            while (shotKey.consumeClick()) Screenshot.take(true);
+            while (calcKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.CalculatorScreen(null));
+            while (notesKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.NotesScreen(null));
+            while (timerKey.consumeClick()) if (mc.screen == null) mc.setScreen(new de.emregk9.ui.TimerScreen(null));
             Screens.tick(mc);
             de.emregk9.ui.TutorialScreen.firstTime(mc);
             de.emregk9.core.FeatureKeys.tick(mc);

@@ -2,17 +2,16 @@ package de.emregk9.ui;
 
 import de.emregk9.Gfx;
 import de.emregk9.core.Ui;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /**
  * Basis fuer alle EmreGK9-Screens: Knoepfe sind unsichtbare Vanilla-Buttons (Klick, Tastatur, Sprachausgabe)
@@ -21,13 +20,13 @@ import java.util.function.Supplier;
 public abstract class JScreen extends Screen {
     public static final int ACCENT = 1, PLAIN = 0, GHOST = 2;
 
-    protected record Btn(ButtonWidget w, Supplier<String> label, Supplier<Integer> style) {}
+    protected record Btn(Button w, Supplier<String> label, Supplier<Integer> style) {}
     protected final List<Btn> btns = new ArrayList<>();
-    protected final List<TextFieldWidget> fields = new ArrayList<>();
+    protected final List<EditBox> fields = new ArrayList<>();
     protected final Screen parent;
 
     protected JScreen(String title, Screen parent) {
-        super(Text.literal(title));
+        super(Component.literal(title));
         this.parent = parent;
     }
 
@@ -41,52 +40,52 @@ public abstract class JScreen extends Screen {
 
     protected abstract void build();
 
-    protected ButtonWidget button(Supplier<String> label, Runnable action, int x, int y, int w, int h, Supplier<Integer> style) {
-        ButtonWidget b = ButtonWidget.builder(Text.empty(), x0 -> action.run()).dimensions(x, y, w, h).build();
+    protected Button button(Supplier<String> label, Runnable action, int x, int y, int w, int h, Supplier<Integer> style) {
+        Button b = Button.builder(Component.empty(), x0 -> action.run()).bounds(x, y, w, h).build();
         b.setAlpha(0f);
-        addDrawableChild(b);
+        addRenderableWidget(b);
         btns.add(new Btn(b, label, style));
         return b;
     }
 
-    protected ButtonWidget button(String label, Runnable action, int x, int y, int w, int h, int style) {
+    protected Button button(String label, Runnable action, int x, int y, int w, int h, int style) {
         return button(() -> label, action, x, y, w, h, () -> style);
     }
 
-    protected TextFieldWidget field(int x, int y, int w, int h, String value, int max, Consumer<String> onChange) {
-        TextFieldWidget f = new TextFieldWidget(textRenderer, x + 5, y + (h - 8) / 2, w - 10, 10, Text.empty());
-        f.setDrawsBackground(false);
+    protected EditBox field(int x, int y, int w, int h, String value, int max, Consumer<String> onChange) {
+        EditBox f = new EditBox(font, x + 5, y + (h - 8) / 2, w - 10, 10, Component.empty());
+        f.setBordered(false);
         f.setMaxLength(max);
-        f.setText(value == null ? "" : value);
-        if (onChange != null) f.setChangedListener(onChange);
-        addDrawableChild(f);
+        f.setValue(value == null ? "" : value);
+        if (onChange != null) f.setResponder(onChange);
+        addRenderableWidget(f);
         fields.add(f);
         return f;
     }
 
     /** Kasten hinter einem Eingabefeld. */
-    protected void fieldBox(DrawContext ctx, TextFieldWidget f) {
+    protected void fieldBox(GuiGraphicsExtractor ctx, EditBox f) {
         int x = f.getX() - 5, y = f.getY() - 5, w = f.getWidth() + 10, h = 18;
         Gfx.box(ctx, x, y, w, h, Gfx.TILE, f.isFocused() ? Gfx.ACC2 : Gfx.LINE);
     }
 
     @Override
-    public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         Gfx.apply();
         ctx.fill(0, 0, width, height, 0x66000000); // kein Blur
         background(ctx, mouseX, mouseY);
-        for (TextFieldWidget f : fields) if (f.isVisible()) fieldBox(ctx, f);
+        for (EditBox f : fields) if (f.isVisible()) fieldBox(ctx, f);
     }
 
     /** Panels usw. hinter den Widgets. */
-    protected void background(DrawContext ctx, int mx, int my) {}
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) {}
 
     /** Inhalt ueber den Widgets. */
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {}
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {}
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        super.render(ctx, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(ctx, mouseX, mouseY, delta);
         for (Btn b : btns) {
             if (!b.w().visible) continue;
             drawBtn(ctx, b, mouseX, mouseY);
@@ -94,8 +93,8 @@ public abstract class JScreen extends Screen {
         foreground(ctx, mouseX, mouseY, delta);
     }
 
-    protected void drawBtn(DrawContext ctx, Btn b, int mx, int my) {
-        ButtonWidget w = b.w();
+    protected void drawBtn(GuiGraphicsExtractor ctx, Btn b, int mx, int my) {
+        Button w = b.w();
         boolean hover = w.isMouseOver(mx, my) || w.isFocused();
         int st = b.style().get();
         String label = b.label().get();
@@ -104,30 +103,30 @@ public abstract class JScreen extends Screen {
             if (hover) Gfx.round(ctx, x, y, bw, bh, 0, Gfx.TILE_HOVER);
         } else Ui.tile(ctx, x, y, bw, bh, hover, st == ACCENT);
         int col = st == ACCENT ? 0xFF1A1016 : Gfx.TEXT;
-        String shown = textRenderer.getWidth(label) > bw - 6 ? textRenderer.trimToWidth(label, bw - 10) + "…" : label;
-        ctx.drawText(textRenderer, shown, x + (bw - textRenderer.getWidth(shown)) / 2, y + (bh - 8) / 2, col, false);
+        String shown = font.width(label) > bw - 6 ? font.plainSubstrByWidth(label, bw - 10) + "…" : label;
+        ctx.text(font, shown, x + (bw - font.width(shown)) / 2, y + (bh - 8) / 2, col, false);
     }
 
     /** Grosses Panel mit Verlaufs-Leiste. */
-    protected static void panel(DrawContext ctx, int x, int y, int w, int h) {
+    protected static void panel(GuiGraphicsExtractor ctx, int x, int y, int w, int h) {
         Gfx.round(ctx, x, y, w, h, 0, 0xFF000000 | Gfx.BG);
         Gfx.sideBar(ctx, x, y, h, Gfx.ACC1, Gfx.ACC2);
     }
 
     /** Breite des fetten Logos (fett ist breiter als normaler Text). */
     protected int logoW() {
-        return textRenderer.getWidth(Text.literal("EMREGK9").styled(s -> s.withBold(true)));
+        return font.width(Component.literal("EMREGK9").withStyle(s -> s.withBold(true)));
     }
 
     /** Logo "EMREGK9" (EMRE in Theme-Farbe). */
-    protected void logo(DrawContext ctx, int x, int y) {
-        ctx.drawTextWithShadow(textRenderer, Text.literal("EMRE").styled(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF).withBold(true))
-            .append(Text.literal("GK9").styled(s -> s.withColor(Gfx.TEXT & 0xFFFFFF).withBold(true))), x, y, 0xFFFFFFFF);
+    protected void logo(GuiGraphicsExtractor ctx, int x, int y) {
+        ctx.text(font, Component.literal("EMRE").withStyle(s -> s.withColor(Gfx.ACC1 & 0xFFFFFF).withBold(true))
+            .append(Component.literal("GK9").withStyle(s -> s.withColor(Gfx.TEXT & 0xFFFFFF).withBold(true))), x, y, 0xFFFFFFFF);
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 
     @Override
-    public void close() { MinecraftClient.getInstance().setScreen(parent); }
+    public void onClose() { Minecraft.getInstance().setScreen(parent); }
 }

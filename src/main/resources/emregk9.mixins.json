@@ -2,7 +2,7 @@
   "required": false,
   "minVersion": "0.8",
   "package": "de.emregk9.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
     "OptionValueAccess",
     "NoFogMixin",

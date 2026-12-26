@@ -1,13 +1,12 @@
 package de.emregk9.core;
 
 import de.emregk9.Gfx;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 
 /** Kleine Hinweis-Karten oben rechts, die reinfahren und nach ein paar Sekunden verschwinden. */
 public final class Notify {
@@ -24,20 +23,20 @@ public final class Notify {
         while (CARDS.size() > 5) CARDS.remove(0);
     }
 
-    public static synchronized void render(DrawContext ctx, MinecraftClient mc) {
+    public static synchronized void render(GuiGraphicsExtractor ctx, Minecraft mc) {
         if (CARDS.isEmpty()) return;
         long now = System.currentTimeMillis();
         CARDS.removeIf(c -> now - c.at > LIFE);
-        TextRenderer tr = mc.textRenderer;
-        int sw = ctx.getScaledWindowWidth();
+        Font tr = mc.font;
+        int sw = ctx.guiWidth();
         int y = 6;
         for (Card c : CARDS) {
             long el = now - c.at;
             float in = Math.min(1f, el / 220f), out = el > LIFE - 300 ? (LIFE - el) / 300f : 1f;
             float ease = 1f - (1f - in) * (1f - in);
-            int w = Math.max(tr.getWidth(c.title) , tr.getWidth(c.text)) + 18;
+            int w = Math.max(tr.width(c.title) , tr.width(c.text)) + 18;
             int h = 26;
-            int sh = ctx.getScaledWindowHeight();
+            int sh = ctx.guiHeight();
             while (y + h < sh - 4 && !Layout.free(sw - 6 - w, y, w, h)) y += 4;   // belegten HUDs ausweichen
             Layout.occupied().add(new float[]{sw - 6 - w, y, w, h});
             int x = (int) (sw - 6 - w + (1f - ease) * (w + 10));
@@ -46,8 +45,8 @@ public final class Notify {
             int acc = c.color != 0 ? c.color : Gfx.ACC1;
             Gfx.round(ctx, x, y, w, h, 2, Gfx.alpha(0xFF000000 | Gfx.BG, a * 235 / 255));
             Gfx.sideBar(ctx, x, y, h, Gfx.alpha(acc, a), Gfx.alpha(acc, a));
-            ctx.drawTextWithShadow(tr, Text.literal(c.title).styled(s -> s.withBold(true)), x + 8, y + 4, Gfx.alpha(acc, a));
-            ctx.drawTextWithShadow(tr, c.text, x + 8, y + 15, Gfx.alpha(Gfx.TEXT, a));
+            ctx.text(tr, Component.literal(c.title).withStyle(s -> s.withBold(true)), x + 8, y + 4, Gfx.alpha(acc, a));
+            ctx.text(tr, c.text, x + 8, y + 15, Gfx.alpha(Gfx.TEXT, a));
             y += h + 4;
         }
     }

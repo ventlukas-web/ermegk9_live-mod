@@ -2,13 +2,7 @@ package de.emregk9;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
-
+import com.mojang.blaze3d.platform.NativeImage;
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,11 +11,16 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 /** Skin von emregk9_live: wird beim Start von Mojang geladen, ist also immer sein aktueller Skin. */
 public final class SkinView {
     private static final String UUID = "1ae9621140e84a9eb5edb8843301320a";
-    private static final Identifier TEX = Identifier.of(EmreClient.ID, "emre_skin");
+    private static final Identifier TEX = Identifier.fromNamespaceAndPath(EmreClient.ID, "emre_skin");
     private static volatile boolean ready;
     private static boolean slim, started;
     private static int texH = 64;
@@ -48,14 +47,14 @@ public final class SkinView {
                 if (!"textures.minecraft.net".equals(url.getHost())) return;
                 byte[] png = http.send(req(url.toString()), HttpResponse.BodyHandlers.ofByteArray()).body();
                 de.emregk9.visual.EmreTotem.skinLoaded(png, sl);
-                MinecraftClient mc = MinecraftClient.getInstance();
+                Minecraft mc = Minecraft.getInstance();
                 mc.execute(() -> {
                     try {
                         NativeImage img = NativeImage.read(new ByteArrayInputStream(png));
                         if (img.getWidth() != 64) { img.close(); return; }
                         texH = img.getHeight();
                         slim = sl;
-                        mc.getTextureManager().registerTexture(TEX, new NativeImageBackedTexture(() -> "emregk9_live", img));
+                        mc.getTextureManager().register(TEX, new DynamicTexture(() -> "emregk9_live", img));
                         ready = true;
                     } catch (Throwable e) { System.err.println("[EmreGK9] Skin: " + e); }
                 });
@@ -67,19 +66,19 @@ public final class SkinView {
 
     private static HttpRequest req(String u) { return HttpRequest.newBuilder(URI.create(u)).timeout(Duration.ofSeconds(15)).build(); }
 
-    private static void part(DrawContext c, int x, int y, int s, int dx, int dy, int u, int v, int w, int h) {
-        c.drawTexture(RenderPipelines.GUI_TEXTURED, TEX, x + dx * s, y + dy * s, (float) u, (float) v, w * s, h * s, w, h, 64, texH);
+    private static void part(GuiGraphicsExtractor c, int x, int y, int s, int dx, int dy, int u, int v, int w, int h) {
+        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x + dx * s, y + dy * s, (float) u, (float) v, w * s, h * s, w, h, 64, texH);
     }
 
     /** Kopf mit zweiter Ebene, size x size Pixel. */
-    public static void head(DrawContext c, int x, int y, int size) {
+    public static void head(GuiGraphicsExtractor c, int x, int y, int size) {
         if (!ready) return;
-        c.drawTexture(RenderPipelines.GUI_TEXTURED, TEX, x, y, 8f, 8f, size, size, 8, 8, 64, texH);
-        c.drawTexture(RenderPipelines.GUI_TEXTURED, TEX, x, y, 40f, 8f, size, size, 8, 8, 64, texH);
+        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, 8f, 8f, size, size, 8, 8, 64, texH);
+        c.blit(RenderPipelines.GUI_TEXTURED, TEX, x, y, 40f, 8f, size, size, 8, 8, 64, texH);
     }
 
     /** Ganze Figur von vorne, 16*s breit und 32*s hoch. */
-    public static void body(DrawContext c, int x, int y, int s) {
+    public static void body(GuiGraphicsExtractor c, int x, int y, int s) {
         if (!ready) return;
         boolean full = texH == 64;
         int a = slim ? 3 : 4;

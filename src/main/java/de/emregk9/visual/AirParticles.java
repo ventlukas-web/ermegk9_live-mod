@@ -4,14 +4,13 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Overlay;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Clean Luft-Partikel: weiche, runde Lichtkugeln mit Glow (keine Minecraft-Pixel-Partikel).
@@ -38,10 +37,10 @@ public class AirParticles extends Feature implements Overlay {
     private int max() { return switch (i("density2", 3)) { case 1 -> 30; case 2 -> 60; case 4 -> 160; case 5 -> 240; default -> 100; }; }
 
     @Override
-    public void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.world == null) { orbs.clear(); return; }
+    public void tick(Minecraft mc) {
+        if (mc.player == null || mc.level == null) { orbs.clear(); return; }
         if (mc.isPaused()) return;
-        Vec3d p = mc.player.getEyePos();
+        Vec3 p = mc.player.getEyePosition();
         // neue Kugeln
         while (orbs.size() < max()) {
             Orb o = new Orb();
@@ -70,7 +69,7 @@ public class AirParticles extends Feature implements Overlay {
     public void onDisable() { orbs.clear(); }
 
     /** Weicher Kreis aus waagrechten Zeilen. */
-    private static void disc(DrawContext ctx, float cx, float cy, float r, int col) {
+    private static void disc(GuiGraphicsExtractor ctx, float cx, float cy, float r, int col) {
         if (r < 0.6f) return;
         int ri = Math.max(1, Math.round(r));
         for (int dy = -ri; dy < ri; dy++) {
@@ -82,19 +81,19 @@ public class AirParticles extends Feature implements Overlay {
     }
 
     @Override
-    public void overlay(DrawContext ctx, MinecraftClient mc) {
+    public void overlay(GuiGraphicsExtractor ctx, Minecraft mc) {
         var pl = mc.player;
-        if (pl == null || orbs.isEmpty() || !mc.options.getPerspective().isFirstPerson()) return;
+        if (pl == null || orbs.isEmpty() || !mc.options.getCameraType().isFirstPerson()) return;
         Gfx.apply();
-        float td = mc.getRenderTickCounter().getTickProgress(true);
-        Vec3d eye = pl.getCameraPosVec(td);
-        double yaw = Math.toRadians(pl.getYaw(td)), pitch = Math.toRadians(pl.getPitch(td));
+        float td = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        Vec3 eye = pl.getEyePosition(td);
+        double yaw = Math.toRadians(pl.getViewYRot(td)), pitch = Math.toRadians(pl.getViewXRot(td));
         // Kamera-Achsen (Minecraft: Yaw 0 = Sueden)
         double fx = -Math.sin(yaw) * Math.cos(pitch), fy = -Math.sin(pitch), fz = Math.cos(yaw) * Math.cos(pitch);
         double rx = -Math.cos(yaw), ry = 0, rz = -Math.sin(yaw);
         double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
-        int w = ctx.getScaledWindowWidth(), h = ctx.getScaledWindowHeight();
-        double focal = (h / 2.0) / Math.tan(Math.toRadians(mc.options.getFov().getValue()) / 2.0);
+        int w = ctx.guiWidth(), h = ctx.guiHeight();
+        double focal = (h / 2.0) / Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
         float sizeMul = i("size", 2) == 1 ? 0.7f : i("size", 2) == 3 ? 1.45f : 1f;
         boolean glow = b("glow", true);
 

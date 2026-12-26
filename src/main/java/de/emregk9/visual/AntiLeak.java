@@ -6,15 +6,14 @@ import de.emregk9.core.Chat;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Notify;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.ResourcePackManager;
-import net.minecraft.resource.ResourcePackProfile;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -39,8 +38,8 @@ public class AntiLeak extends Feature {
     @Override
     public void init() {
         FabricLoader.getInstance().getModContainer("emregk9").ifPresent(c ->
-            ResourceManagerHelper.registerBuiltinResourcePack(Identifier.of("emregk9", PACK), c,
-                Text.literal("EmreGK9 – Anti-Leak"), ResourcePackActivationType.NORMAL));
+            ResourceLoader.registerBuiltinResourcePack(Identifier.fromNamespaceAndPath("emregk9", PACK), c,
+                Component.literal("EmreGK9 – Anti-Leak"), PackActivationType.NORMAL));
         ClientSendMessageEvents.ALLOW_CHAT.register(this::allow);
         ClientSendMessageEvents.ALLOW_COMMAND.register(cmd -> allow("/" + cmd));
     }
@@ -52,29 +51,29 @@ public class AntiLeak extends Feature {
     @Override
     public void changed() { pack(isOn() && b("blocks", true)); }
 
-    private static String packId(ResourcePackManager pm) {
-        for (ResourcePackProfile p : pm.getProfiles()) if (p.getId().contains(PACK) && p.getId().contains("emregk9")) return p.getId();
+    private static String packId(PackRepository pm) {
+        for (Pack p : pm.getAvailablePacks()) if (p.getId().contains(PACK) && p.getId().contains("emregk9")) return p.getId();
         return null;
     }
 
     private static void pack(boolean on) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
-            ResourcePackManager pm = mc.getResourcePackManager();
+            PackRepository pm = mc.getResourcePackRepository();
             String id = packId(pm);
             if (id == null) return;
-            boolean is = pm.getEnabledIds().contains(id);
+            boolean is = pm.getSelectedIds().contains(id);
             if (is == on) return;
-            List<String> en = new ArrayList<>(pm.getEnabledIds());
+            List<String> en = new ArrayList<>(pm.getSelectedIds());
             if (on) en.add(id); else en.remove(id);
-            pm.setEnabledProfiles(en);
-            mc.options.refreshResourcePacks(pm);
+            pm.setSelected(en);
+            mc.options.updateResourcePacks(pm);
         });
     }
 
     /** Grund, warum die Nachricht gesperrt wird, sonst null. */
     public String reason(String text) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         String low = text.toLowerCase();
         for (String w : s("words", "").split(",")) {
             w = w.trim().toLowerCase();

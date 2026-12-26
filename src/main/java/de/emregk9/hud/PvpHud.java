@@ -2,11 +2,11 @@ package de.emregk9.hud;
 
 import de.emregk9.core.RowsHud;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
@@ -31,26 +31,26 @@ public class PvpHud extends RowsHud {
     @Override
     public void init() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof LivingEntity) {
+            if (world.isClientSide() && player == Minecraft.getInstance().player && entity instanceof LivingEntity) {
                 long now = System.currentTimeMillis();
                 combo = now - lastHit > 2500 ? 1 : combo + 1;
                 best = Math.max(best, combo);
                 lastHit = now;
-                Vec3d eye = player.getEyePos();
-                Box bb = entity.getBoundingBox();
-                reach = eye.distanceTo(new Vec3d(clamp(eye.x, bb.minX, bb.maxX), clamp(eye.y, bb.minY, bb.maxY), clamp(eye.z, bb.minZ, bb.maxZ)));
+                Vec3 eye = player.getEyePosition();
+                AABB bb = entity.getBoundingBox();
+                reach = eye.distanceTo(new Vec3(clamp(eye.x, bb.minX, bb.maxX), clamp(eye.y, bb.minY, bb.maxY), clamp(eye.z, bb.minZ, bb.maxZ)));
             }
-            return ActionResult.PASS;
+            return InteractionResult.PASS;
         });
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
 
     @Override
-    public void tick(MinecraftClient mc) {
+    public void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
-        boolean play = mc.currentScreen == null;
-        long win = mc.getWindow().getHandle();
+        boolean play = mc.screen == null;
+        long win = mc.getWindow().handle();
         boolean l = play && GLFW.glfwGetMouseButton(win, 0) == GLFW.GLFW_PRESS, r = play && GLFW.glfwGetMouseButton(win, 1) == GLFW.GLFW_PRESS;
         if (l && !wasL) left.add(now);
         if (r && !wasR) right.add(now);
@@ -63,7 +63,7 @@ public class PvpHud extends RowsHud {
     @Override protected String title() { return null; }
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         if (b("cps", true)) out.add(new Row("CPS", left.size() + " | " + right.size()));
         if (b("combo", true)) out.add(new Row("Combo", combo + " (max " + best + ")"));
         if (b("reach", true)) out.add(new Row("Reichweite", reach < 0 ? "–" : String.format(Locale.GERMANY, "%.2f", reach)));

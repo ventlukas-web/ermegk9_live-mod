@@ -6,15 +6,14 @@ import de.emregk9.Gfx;
 import de.emregk9.core.Chat;
 import de.emregk9.core.RowsHud;
 import de.emregk9.core.Store;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** Merkt sich dein Inventar als Kampf-Kit und zeigt, was fehlt. Nur Anzeige. */
 public class KitHud extends RowsHud {
@@ -26,18 +25,18 @@ public class KitHud extends RowsHud {
         action("Kit löschen", () -> { Store.put(id, "items", null); Store.saveNow(); missing.clear(); });
     }
 
-    private static Map<String, Integer> count(MinecraftClient mc) {
+    private static Map<String, Integer> count(Minecraft mc) {
         Map<String, Integer> m = new LinkedHashMap<>();
         var inv = mc.player.getInventory();
-        for (int k = 0; k < inv.size(); k++) {
-            ItemStack s = inv.getStack(k);
-            if (!s.isEmpty()) m.merge(Registries.ITEM.getId(s.getItem()).toString(), s.getCount(), Integer::sum);
+        for (int k = 0; k < inv.getContainerSize(); k++) {
+            ItemStack s = inv.getItem(k);
+            if (!s.isEmpty()) m.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
         }
         return m;
     }
 
     private void save() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         JsonObject o = new JsonObject();
         count(mc).forEach(o::addProperty);
@@ -47,8 +46,8 @@ public class KitHud extends RowsHud {
     }
 
     @Override
-    public void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.player.age % 10 != 0) return;
+    public void tick(Minecraft mc) {
+        if (mc.player == null || mc.player.tickCount % 10 != 0) return;
         missing.clear();
         JsonElement e = Store.json(id, "items");
         if (e == null || !e.isJsonObject()) return;
@@ -57,14 +56,14 @@ public class KitHud extends RowsHud {
             int lack = x.getValue().getAsInt() - have.getOrDefault(x.getKey(), 0);
             Identifier iid = Identifier.tryParse(x.getKey());
             if (lack > 0 && iid != null && missing.size() < 10)
-                missing.add(new Row(Registries.ITEM.get(iid).getName().getString(), "-" + lack, Gfx.BAD));
+                missing.add(new Row(BuiltInRegistries.ITEM.getValue(iid).getName().getString(), "-" + lack, Gfx.BAD));
         }
     }
 
     @Override protected String title() { return "Fehlt im Kit"; }
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         out.addAll(missing);
         if (out.isEmpty() && preview) out.add(new Row("Goldener Apfel", "-12", Gfx.BAD));
     }

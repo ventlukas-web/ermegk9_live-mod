@@ -3,23 +3,22 @@ package de.emregk9.hud;
 import de.emregk9.Gfx;
 import de.emregk9.core.HudFeature;
 import de.emregk9.core.Ui;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardEntry;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.PlayerTeam;
 
 /** Ersetzt das Server-Scoreboard durch eine Emre-Karte (verschiebbar, mit/ohne rote Zahlen). */
 public class ScoreboardHud extends HudFeature {
-    private Text title;
-    private final List<Text> names = new ArrayList<>();
+    private Component title;
+    private final List<Component> names = new ArrayList<>();
     private final List<String> nums = new ArrayList<>();
 
     public ScoreboardHud() {
@@ -30,50 +29,50 @@ public class ScoreboardHud extends HudFeature {
 
     @Override public boolean ownPass() { return true; }
 
-    private boolean collect(MinecraftClient mc, boolean preview) {
+    private boolean collect(Minecraft mc, boolean preview) {
         names.clear(); nums.clear(); title = null;
-        if (mc.world != null) {
-            var sb = mc.world.getScoreboard();
-            ScoreboardObjective obj = sb.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+        if (mc.level != null) {
+            var sb = mc.level.getScoreboard();
+            Objective obj = sb.getDisplayObjective(DisplaySlot.SIDEBAR);
             if (obj != null) {
                 title = obj.getDisplayName();
-                List<ScoreboardEntry> es = new ArrayList<>();
-                for (ScoreboardEntry e : sb.getScoreboardEntries(obj)) if (!e.hidden()) es.add(e);
-                es.sort(Comparator.comparingInt(ScoreboardEntry::value).reversed().thenComparing(ScoreboardEntry::owner));
+                List<PlayerScoreEntry> es = new ArrayList<>();
+                for (PlayerScoreEntry e : sb.listPlayerScores(obj)) if (!e.isHidden()) es.add(e);
+                es.sort(Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner));
                 for (int i = 0; i < Math.min(15, es.size()); i++) {
-                    ScoreboardEntry e = es.get(i);
-                    names.add(Team.decorateName(sb.getScoreHolderTeam(e.owner()), e.name()));
+                    PlayerScoreEntry e = es.get(i);
+                    names.add(PlayerTeam.formatNameForTeam(sb.getPlayersTeam(e.owner()), e.ownerName()));
                     nums.add(String.valueOf(e.value()));
                 }
                 return true;
             }
         }
         if (!preview) return false;
-        title = Text.literal("HugoSMP");
-        for (int i = 1; i <= 4; i++) { names.add(Text.literal("Beispiel-Zeile " + i)); nums.add(String.valueOf(i * 10)); }
+        title = Component.literal("HugoSMP");
+        for (int i = 1; i <= 4; i++) { names.add(Component.literal("Beispiel-Zeile " + i)); nums.add(String.valueOf(i * 10)); }
         return true;
     }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         if (!collect(mc, preview)) return null;
         boolean nb = b("numbers", false);
-        int w = tr.getWidth(title);
-        for (int i = 0; i < names.size(); i++) w = Math.max(w, tr.getWidth(names.get(i)) + (nb ? 10 + tr.getWidth(nums.get(i)) : 0));
+        int w = tr.width(title);
+        for (int i = 0; i < names.size(); i++) w = Math.max(w, tr.width(names.get(i)) + (nb ? 10 + tr.width(nums.get(i)) : 0));
         return new int[]{w + 16, 18 + names.size() * 10 + 5};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         String ts = title.getString();
-        if (b("titleGradient", true)) Ui.gradient(ctx, tr, ts, (w - tr.getWidth(ts)) / 2, 5);
-        else ctx.drawTextWithShadow(tr, title, (w - tr.getWidth(title)) / 2, 5, Gfx.TEXT);
+        if (b("titleGradient", true)) Ui.gradient(ctx, tr, ts, (w - tr.width(ts)) / 2, 5);
+        else ctx.text(tr, title, (w - tr.width(title)) / 2, 5, Gfx.TEXT);
         Gfx.hgrad(ctx, 6, 15, w - 4, 16, Gfx.alpha(Gfx.ACC1, 0xB0), Gfx.alpha(Gfx.ACC2, 0x20));
         int y = 19;
         boolean nb = b("numbers", false);
         for (int i = 0; i < names.size(); i++) {
-            ctx.drawTextWithShadow(tr, names.get(i), 8, y, Gfx.TEXT);
-            if (nb) ctx.drawTextWithShadow(tr, nums.get(i), w - 5 - tr.getWidth(nums.get(i)), y, Gfx.ACC2);
+            ctx.text(tr, names.get(i), 8, y, Gfx.TEXT);
+            if (nb) ctx.text(tr, nums.get(i), w - 5 - tr.width(nums.get(i)), y, Gfx.ACC2);
             y += 10;
         }
     }

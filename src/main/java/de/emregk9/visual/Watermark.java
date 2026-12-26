@@ -5,9 +5,9 @@ import de.emregk9.core.Category;
 import de.emregk9.core.HudFeature;
 import de.emregk9.core.Ui;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** "EMREGK9"-Wasserzeichen ingame (verschiebbar) und oben rechts in allen Menues. */
 public class Watermark extends HudFeature {
@@ -28,11 +28,11 @@ public class Watermark extends HudFeature {
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
                 if (!isOn() || !b("menus", true)) return;
                 if (s instanceof de.emregk9.ui.JScreen) return; // eigene Screens haben schon das Logo
-                TextRenderer tr = client.textRenderer;
+                Font tr = client.font;
                 String t = "EMREGK9";
-                int x = s.width - tr.getWidth(t) - 6, tw = tr.getWidth(t);
+                int x = s.width - tr.width(t) - 6, tw = tr.width(t);
                 for (var e : s.children())
-                    if (e instanceof net.minecraft.client.gui.widget.ClickableWidget cw && cw.visible
+                    if (e instanceof net.minecraft.client.gui.components.AbstractWidget cw && cw.visible
                         && cw.getX() < x + tw + 2 && cw.getX() + cw.getWidth() > x - 2 && cw.getY() < 16 && cw.getY() + cw.getHeight() > 3) return;
                 Gfx.apply();
                 Ui.gradient(ctx, tr, t, x, 5);
@@ -40,16 +40,16 @@ public class Watermark extends HudFeature {
     }
 
     @Override
-    protected int[] size(MinecraftClient mc, TextRenderer tr, boolean preview) {
+    protected int[] size(Minecraft mc, Font tr, boolean preview) {
         if (!b("ingame", true) && !preview) return null;
-        int w = tr.getWidth("EMREGK9") + 4;
-        if (b("sub", true)) w = Math.max(w, tr.getWidth("by emregk9_live") + 4);
+        int w = tr.width("EMREGK9") + 4;
+        if (b("sub", true)) w = Math.max(w, tr.width("by emregk9_live") + 4);
         return new int[]{w, b("sub", true) ? 20 : 10};
     }
 
     @Override
-    protected void paint(DrawContext ctx, MinecraftClient mc, TextRenderer tr, int w, int h, boolean preview) {
+    protected void paint(GuiGraphicsExtractor ctx, Minecraft mc, Font tr, int w, int h, boolean preview) {
         Ui.gradient(ctx, tr, "EMREGK9", 2, 1);
-        if (b("sub", true)) ctx.drawTextWithShadow(tr, "by emregk9_live", 2, 11, Gfx.alpha(Gfx.MUTED, 0xD0));
+        if (b("sub", true)) ctx.text(tr, "by emregk9_live", 2, 11, Gfx.alpha(Gfx.MUTED, 0xD0));
     }
 }

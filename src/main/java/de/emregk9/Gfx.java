@@ -1,6 +1,6 @@
 package de.emregk9;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * EmreGK9-Design: Verlauf aus zwei Theme-Farben auf dunklem Grund (Standard "Gold & Rosa": Gold -> Hellrosa),
@@ -67,7 +67,7 @@ public final class Gfx {
     }
 
     /** Rechteck mit kleinem Radius, ohne Ueberlappung (gleichmaessige Transparenz). */
-    public static void round(DrawContext c, int x, int y, int w, int h, int r, int col) {
+    public static void round(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int col) {
         r = clampR(R(), w, h);   // Radius kommt immer aus der Einstellung "Ecken"
         for (int i = 0; i < r; i++) {
             int in = inset(r, i);
@@ -78,7 +78,7 @@ public final class Gfx {
     }
 
     /** Waagrechter Verlauf (Spalte fuer Spalte). */
-    public static void hgrad(DrawContext c, int x1, int y1, int x2, int y2, int left, int right) {
+    public static void hgrad(GuiGraphicsExtractor c, int x1, int y1, int x2, int y2, int left, int right) {
         int w = Math.max(1, x2 - x1);
         int step = Math.max(1, w / 48); // hoechstens ~48 Fuellungen pro Verlauf
         for (int i = 0; i < w; i += step) {
@@ -87,12 +87,12 @@ public final class Gfx {
     }
 
     /** Senkrechter Verlauf. */
-    public static void vgrad(DrawContext c, int x1, int y1, int x2, int y2, int top, int bottom) {
+    public static void vgrad(GuiGraphicsExtractor c, int x1, int y1, int x2, int y2, int top, int bottom) {
         c.fillGradient(x1, y1, x2, y2, top, bottom);
     }
 
     /** Rahmen, folgt dem eingestellten Eckenradius. */
-    public static void outline(DrawContext c, int x, int y, int w, int h, int col) {
+    public static void outline(GuiGraphicsExtractor c, int x, int y, int w, int h, int col) {
         int r = clampR(R(), w, h);
         if (r <= 1) {
             c.fill(x, y, x + w, y + 1, col);
@@ -116,7 +116,7 @@ public final class Gfx {
     }
 
     /** Waagrechter Verlauf mit abgerundeten Ecken (z. B. Akzent-Knoepfe). */
-    public static void roundGrad(DrawContext c, int x, int y, int w, int h, int left, int right) {
+    public static void roundGrad(GuiGraphicsExtractor c, int x, int y, int w, int h, int left, int right) {
         int r = clampR(R(), w, h);
         if (r == 0) { hgrad(c, x, y, x + w, y + h, left, right); return; }
         hgrad(c, x, y + r, x + w, y + h - r, left, right);
@@ -129,7 +129,7 @@ public final class Gfx {
         }
     }
 
-    private static void roundFixed(DrawContext c, int x, int y, int w, int h, int r, int col) {
+    private static void roundFixed(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int col) {
         r = clampR(r, w, h);
         for (int i = 0; i < r; i++) {
             int in = inset(r, i);
@@ -139,7 +139,7 @@ public final class Gfx {
         c.fill(x, y + r, x + w, y + h - r, col);
     }
 
-    private static void roundGradFixed(DrawContext c, int x, int y, int w, int h, int r, int left, int right) {
+    private static void roundGradFixed(GuiGraphicsExtractor c, int x, int y, int w, int h, int r, int left, int right) {
         r = clampR(r, w, h);
         hgrad(c, x, y + r, x + w, y + h - r, left, right);
         for (int i = 0; i < r; i++) {
@@ -150,20 +150,20 @@ public final class Gfx {
     }
 
     /** Gefuellte Flaeche + Rahmen, beides mit dem eingestellten Radius. */
-    public static void box(DrawContext c, int x, int y, int w, int h, int fill, int border) {
+    public static void box(GuiGraphicsExtractor c, int x, int y, int w, int h, int fill, int border) {
         round(c, x, y, w, h, 0, fill);
         if (border != 0) outline(c, x, y, w, h, border);
     }
 
     /** Senkrechte Akzent-Leiste links, beginnt/endet unterhalb der Rundung. */
-    public static void sideBar(DrawContext c, int x, int y, int h, int top, int bottom) {
+    public static void sideBar(GuiGraphicsExtractor c, int x, int y, int h, int top, int bottom) {
         int r = clampR(R(), 4, h);
         int pad = Math.max(1, r);
         c.fillGradient(x, y + pad, x + 2, y + h - pad, top, bottom);
     }
 
     /** Eckiger Schalter im Sunset-Look (16 x 8). */
-    public static void toggle(DrawContext c, int x, int y, boolean on) {
+    public static void toggle(GuiGraphicsExtractor c, int x, int y, boolean on) {
         if (R() >= 3) {
             // Pille mit runden Enden und rundem Knopf
             if (on) roundGradFixed(c, x, y, 16, 8, 4, ACC1, ACC2); else roundFixed(c, x, y, 16, 8, 4, OFF);

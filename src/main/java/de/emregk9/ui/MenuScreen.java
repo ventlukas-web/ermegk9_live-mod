@@ -10,15 +10,13 @@ import de.emregk9.core.Feature;
 import de.emregk9.core.Features;
 import de.emregk9.core.Setting;
 import de.emregk9.core.Store;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 /**
  * Das EmreGK9-Menue (Taste J): links die Bereiche, in der Mitte die Features als Karten (Schalter rechts),
@@ -58,7 +56,7 @@ public class MenuScreen extends JScreen {
         int avail = (bottom - 94) - y;                       // Platz bis zu den unteren Knoepfen
         int step = Math.max(12, Math.min(21, avail / n)), bh = Math.max(10, step - 3);
         for (Category c : Category.values()) {
-            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; clearAndInit(); }, 14, y, sideW - 8, bh,
+            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; rebuildWidgets(); }, 14, y, sideW - 8, bh,
                 () -> cat == c ? ACCENT : GHOST);
             y += step;
         }
@@ -66,7 +64,7 @@ public class MenuScreen extends JScreen {
         button("Anleitung", () -> Screens.open(TutorialScreen::new), 14, bottom - 90, sideW - 8, 18, PLAIN);
         button("Tasten", () -> Screens.open(KeysScreen::new), 14, bottom - 68, sideW - 8, 18, PLAIN);
         button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), 14, bottom - 46, sideW - 8, 18, PLAIN);
-        button("Fertig", this::close, 14, bottom - 24, sideW - 8, 18, ACCENT);
+        button("Fertig", this::onClose, 14, bottom - 24, sideW - 8, 18, ACCENT);
 
         if (cat == Category.THEMES) { buildThemes(); return; }
 
@@ -96,16 +94,16 @@ public class MenuScreen extends JScreen {
             Feature f = shown.get(idx);
             int cx = gridX + (k % cols) * (cw + gap), cy = top + 4 + qTop + (k / cols) * (ch + gap);
             cards.add(new int[]{cx, cy, cw, ch, idx});
-            ButtonWidget main = button(() -> "", () -> { sel = f; setPage = 0; clearAndInit(); }, cx, cy, f.hasToggle() ? cw - 30 : cw, ch, () -> GHOST);
-            main.setMessage(Text.literal(f.name));
+            Button main = button(() -> "", () -> { sel = f; setPage = 0; rebuildWidgets(); }, cx, cy, f.hasToggle() ? cw - 30 : cw, ch, () -> GHOST);
+            main.setMessage(Component.literal(f.name));
             if (f.hasToggle()) {
-                ButtonWidget t = button(() -> "", () -> { f.toggle(); f.changed(); }, cx + cw - 30, cy, 30, ch, () -> GHOST);
-                t.setMessage(Text.literal(f.name + " an/aus"));
+                Button t = button(() -> "", () -> { f.toggle(); f.changed(); }, cx + cw - 30, cy, 30, ch, () -> GHOST);
+                t.setMessage(Component.literal(f.name + " an/aus"));
             }
         }
         if (pages > 1) {
-            button("◀", () -> { cardPage = Math.max(0, cardPage - 1); clearAndInit(); }, gridX, bottom - 20, 24, 16, PLAIN);
-            button("▶", () -> { cardPage++; clearAndInit(); }, gridX + 28, bottom - 20, 24, 16, PLAIN);
+            button("◀", () -> { cardPage = Math.max(0, cardPage - 1); rebuildWidgets(); }, gridX, bottom - 20, 24, 16, PLAIN);
+            button("▶", () -> { cardPage++; rebuildWidgets(); }, gridX + 28, bottom - 20, 24, 16, PLAIN);
             final int pg = cardPage + 1, all = pages;
             button(() -> pg + "/" + all, () -> {}, gridX + 56, bottom - 20, 30, 16, () -> GHOST);
         }
@@ -135,8 +133,8 @@ public class MenuScreen extends JScreen {
             Setting s = ss.get(idx);
             switch (s.kind) {
                 case TOGGLE, CHOICE -> {
-                    ButtonWidget b = button(() -> "", () -> { if (s.kind == Setting.Kind.TOGGLE) s.flip(); else s.next(); f.changed(); }, x + 6, y, w, 18, () -> GHOST);
-                    b.setMessage(Text.literal(s.label));
+                    Button b = button(() -> "", () -> { if (s.kind == Setting.Kind.TOGGLE) s.flip(); else s.next(); f.changed(); }, x + 6, y, w, 18, () -> GHOST);
+                    b.setMessage(Component.literal(s.label));
                     setRows.add(new Object[]{s, x + 6, y, w});
                 }
                 case ACTION -> button(() -> s.label, () -> { s.action.run(); f.changed(); }, x + 6, y, w, 18, () -> PLAIN);
@@ -148,8 +146,8 @@ public class MenuScreen extends JScreen {
             y += rowHeight(s);
         }
         if (starts.size() > 1) {
-            button("▲", () -> { setPage = Math.max(0, setPage - 1); clearAndInit(); }, x + 6, bottom - 20, 30, 16, PLAIN);
-            button("▼", () -> { setPage++; clearAndInit(); }, x + 40, bottom - 20, 30, 16, PLAIN);
+            button("▲", () -> { setPage = Math.max(0, setPage - 1); rebuildWidgets(); }, x + 6, bottom - 20, 30, 16, PLAIN);
+            button("▼", () -> { setPage++; rebuildWidgets(); }, x + 40, bottom - 20, 30, 16, PLAIN);
             final int pg = setPage + 1, all = starts.size();
             button(() -> pg + "/" + all, () -> {}, x + 74, bottom - 20, 30, 16, () -> GHOST);
         }
@@ -164,8 +162,8 @@ public class MenuScreen extends JScreen {
         int per = cols * rowsFit, pages = Math.max(1, (all.size() + per - 1) / per);
         cardPage = Math.max(0, Math.min(cardPage, pages - 1));
         if (pages > 1) {
-            button("◀", () -> { cardPage = Math.max(0, cardPage - 1); clearAndInit(); }, gridX, bottom - 20, 24, 16, PLAIN);
-            button("▶", () -> { cardPage++; clearAndInit(); }, gridX + 28, bottom - 20, 24, 16, PLAIN);
+            button("◀", () -> { cardPage = Math.max(0, cardPage - 1); rebuildWidgets(); }, gridX, bottom - 20, 24, 16, PLAIN);
+            button("▶", () -> { cardPage++; rebuildWidgets(); }, gridX + 28, bottom - 20, 24, 16, PLAIN);
         }
         for (int slot = 0; slot < per; slot++) {
             int k = cardPage * per + slot;
@@ -173,15 +171,15 @@ public class MenuScreen extends JScreen {
             EmreTheme t = all.get(k);
             int cx = gridX + (slot % cols) * (cw + gap), cy = top + 4 + (slot / cols) * (ch + gap);
             cards.add(new int[]{cx, cy, cw, ch, k});
-            ButtonWidget b = button(() -> "", () -> { EmreConfig c = EmreConfig.get(); c.theme = t.id(); c.save(); }, cx, cy, cw, ch, () -> GHOST);
-            b.setMessage(Text.literal(t.name()));
+            Button b = button(() -> "", () -> { EmreConfig c = EmreConfig.get(); c.theme = t.id(); c.save(); }, cx, cy, cw, ch, () -> GHOST);
+            b.setMessage(Component.literal(t.name()));
         }
         int x = width - detW - 10, w = detW - 12, y = top + 4 + 40;
         EmreConfig c = EmreConfig.get();
         field(x + 6, y, w, 18, c.customAcc1, 7, v -> { EmreConfig k = EmreConfig.get(); k.customAcc1 = v; k.save(); })
-            .setPlaceholder(Text.literal("Farbe 1 #FFCF5C"));
+            .setHint(Component.literal("Farbe 1 #FFCF5C"));
         field(x + 6, y + 22, w, 18, c.customAcc2, 7, v -> { EmreConfig k = EmreConfig.get(); k.customAcc2 = v; k.save(); })
-            .setPlaceholder(Text.literal("Farbe 2 #FFB8DE"));
+            .setHint(Component.literal("Farbe 2 #FFB8DE"));
         button(() -> "custom".equals(EmreConfig.get().theme) ? "Eigenes Theme ✓" : "Eigenes Theme benutzen", () -> {
             EmreConfig k = EmreConfig.get();
             k.theme = "custom".equals(k.theme) ? "emre" : "custom";
@@ -206,7 +204,7 @@ public class MenuScreen extends JScreen {
     // ---------------------------------------------------------------- Zeichnen
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) {
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         panel(ctx, 6, 6, width - 12, height - 12);
         ctx.fill(10 + sideW, top, 11 + sideW, bottom, Gfx.LINE);
         int dx = width - detW - 10;
@@ -214,15 +212,15 @@ public class MenuScreen extends JScreen {
     }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         int headW = SkinView.ready() ? 16 : 0;
         if (headW > 0) SkinView.head(ctx, 14, 9, 14);
         logo(ctx, 14 + headW, 14);
         drawSkin(ctx);
         String st = TwitchChat.state == TwitchChat.State.CONNECTED ? "LIVE" : null;
-        if (st != null) de.emregk9.core.Ui.chip(ctx, textRenderer, st, width - 52, 12, Gfx.LIVE);
+        if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, width - 52, 12, Gfx.LIVE);
         int subX = 14 + headW + logoW() + 8;
-        ctx.drawText(textRenderer, textRenderer.trimToWidth("by emregk9_live · " + cat.label, Math.max(0, width - 64 - subX)), subX, 14, Gfx.MUTED, false);
+        ctx.text(font, font.plainSubstrByWidth("by emregk9_live · " + cat.label, Math.max(0, width - 64 - subX)), subX, 14, Gfx.MUTED, false);
         Gfx.hgrad(ctx, 14, 25, width - 14, 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
         if (cat == Category.THEMES) { drawThemes(ctx, mx, my); return; }
@@ -235,44 +233,44 @@ public class MenuScreen extends JScreen {
             if (f.hasToggle() && f.isOn()) Gfx.sideBar(ctx, c[0] + 1, c[1], c[3], Gfx.ACC1, Gfx.ACC2);
             int tw = c[2] - (f.hasToggle() ? 40 : 20);
             String nm = f.name;
-            while (nm.length() > 1 && textRenderer.getWidth(Text.literal(nm).styled(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
+            while (nm.length() > 1 && font.width(Component.literal(nm).withStyle(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
             if (!nm.equals(f.name)) nm = nm.substring(0, Math.max(1, nm.length() - 1)) + "…";
-            ctx.drawText(textRenderer, Text.literal(nm).styled(s -> s.withBold(true)), c[0] + 8, c[1] + 6, Gfx.TEXT, false);
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(f.desc, tw), c[0] + 8, c[1] + 19, Gfx.MUTED, false);
+            ctx.text(font, Component.literal(nm).withStyle(s -> s.withBold(true)), c[0] + 8, c[1] + 6, Gfx.TEXT, false);
+            ctx.text(font, font.plainSubstrByWidth(f.desc, tw), c[0] + 8, c[1] + 19, Gfx.MUTED, false);
             if (f.hasToggle()) Gfx.toggle(ctx, c[0] + c[2] - 24, c[1] + (c[3] - 8) / 2, f.isOn());
-            else ctx.drawText(textRenderer, "›", c[0] + c[2] - 12, c[1] + 13, Gfx.ACC2, false);
+            else ctx.text(font, "›", c[0] + c[2] - 12, c[1] + 13, Gfx.ACC2, false);
         }
-        if (shown.isEmpty()) ctx.drawText(textRenderer, "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
+        if (shown.isEmpty()) ctx.text(font, "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
 
         // Einstellungs-Spalte
         int dx = width - detW - 10;
         if (sel != null) {
             String tn = sel.name;
-            while (tn.length() > 1 && textRenderer.getWidth(Text.literal(tn).styled(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
-            ctx.drawText(textRenderer, Text.literal(tn).styled(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
-            List<OrderedText> lines = textRenderer.wrapLines(Text.literal(sel.desc), detW - 16);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) ctx.drawText(textRenderer, lines.get(i), dx + 8, top + 20 + i * 10, Gfx.MUTED, false);
-            if (sel.settings().isEmpty()) ctx.drawText(textRenderer, "Keine Einstellungen.", dx + 8, top + 48, Gfx.MUTED, false);
+            while (tn.length() > 1 && font.width(Component.literal(tn).withStyle(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
+            ctx.text(font, Component.literal(tn).withStyle(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
+            List<FormattedCharSequence> lines = font.split(Component.literal(sel.desc), detW - 16);
+            for (int i = 0; i < Math.min(2, lines.size()); i++) ctx.text(font, lines.get(i), dx + 8, top + 20 + i * 10, Gfx.MUTED, false);
+            if (sel.settings().isEmpty()) ctx.text(font, "Keine Einstellungen.", dx + 8, top + 48, Gfx.MUTED, false);
         }
         for (Object[] r : setRows) {
             Setting s = (Setting) r[0];
             int x = (int) r[1], y = (int) r[2], w = (int) r[3];
-            if (s.kind == Setting.Kind.TEXT) { ctx.drawText(textRenderer, textRenderer.trimToWidth(s.label, w), x, y, Gfx.MUTED, false); continue; }
+            if (s.kind == Setting.Kind.TEXT) { ctx.text(font, font.plainSubstrByWidth(s.label, w), x, y, Gfx.MUTED, false); continue; }
             boolean hover = mx >= x && mx < x + w && my >= y && my < y + 18;
             Gfx.box(ctx, x, y, w, 18, hover ? Gfx.TILE_HOVER : Gfx.TILE, hover ? Gfx.ACC1 : Gfx.LINE);
             if (s.kind == Setting.Kind.TOGGLE) {
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(s.label, w - 30), x + 5, y + 5, Gfx.TEXT, false);
+                ctx.text(font, font.plainSubstrByWidth(s.label, w - 30), x + 5, y + 5, Gfx.TEXT, false);
                 Gfx.toggle(ctx, x + w - 21, y + 5, s.on());
             } else {
                 String v = s.shown();
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(s.label, w - textRenderer.getWidth(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
-                ctx.drawText(textRenderer, v, x + w - 5 - textRenderer.getWidth(v), y + 5, Gfx.ACC2, false);
+                ctx.text(font, font.plainSubstrByWidth(s.label, w - font.width(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
+                ctx.text(font, v, x + w - 5 - font.width(v), y + 5, Gfx.ACC2, false);
             }
         }
     }
 
     /** emregk9_live als Figur im freien Platz unter den Bereichen (nur wenn genug Platz ist). */
-    private void drawSkin(DrawContext ctx) {
+    private void drawSkin(GuiGraphicsExtractor ctx) {
         if (!SkinView.ready()) return;
         int free = (bottom - 94) - sideEnd;
         int s = Math.min(4, (free - 6) / 32);
@@ -281,7 +279,7 @@ public class MenuScreen extends JScreen {
         SkinView.body(ctx, x, y, s);
     }
 
-    private void drawThemes(DrawContext ctx, int mx, int my) {
+    private void drawThemes(GuiGraphicsExtractor ctx, int mx, int my) {
         List<EmreTheme> all = EmreTheme.ALL;
         String cur = EmreConfig.get().theme;
         for (int[] c : cards) {
@@ -293,20 +291,20 @@ public class MenuScreen extends JScreen {
             Gfx.hgrad(ctx, c[0] + 1 + rr, c[1] + c[3] - 5, c[0] + c[2] - 1 - rr, c[1] + c[3] - 2, t.acc1(), t.acc2());
             ctx.fill(c[0] + 7, c[1] + 7, c[0] + 15, c[1] + 15, t.acc1());
             ctx.fill(c[0] + 17, c[1] + 7, c[0] + 25, c[1] + 15, t.acc2());
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(t.name(), c[2] - 48), c[0] + 31, c[1] + 8, t.text(), false);
-            if (on) ctx.drawText(textRenderer, "✔", c[0] + c[2] - 13, c[1] + 8, t.acc1(), false);
+            ctx.text(font, font.plainSubstrByWidth(t.name(), c[2] - 48), c[0] + 31, c[1] + 8, t.text(), false);
+            if (on) ctx.text(font, "✔", c[0] + c[2] - 13, c[1] + 8, t.acc1(), false);
             Gfx.outline(ctx, c[0], c[1], c[2], c[3], on ? t.acc1() : (hover ? Gfx.lerp(t.acc1(), 0, 0.4f) : Gfx.LINE));
         }
         int dx = width - detW - 10;
-        ctx.drawText(textRenderer, Text.literal("Eigenes Theme").styled(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
-        ctx.drawText(textRenderer, "Zwei Farben als #RRGGBB", dx + 8, top + 20, Gfx.MUTED, false);
-        ctx.drawText(textRenderer, "eintragen und benutzen.", dx + 8, top + 30, Gfx.MUTED, false);
-        ctx.drawText(textRenderer, Text.literal("Design").styled(s -> s.withBold(true)), dx + 8, top + 106, Gfx.ACC1, false);
+        ctx.text(font, Component.literal("Eigenes Theme").withStyle(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
+        ctx.text(font, "Zwei Farben als #RRGGBB", dx + 8, top + 20, Gfx.MUTED, false);
+        ctx.text(font, "eintragen und benutzen.", dx + 8, top + 30, Gfx.MUTED, false);
+        ctx.text(font, Component.literal("Design").withStyle(s -> s.withBold(true)), dx + 8, top + 106, Gfx.ACC1, false);
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         Store.saveNow();
-        super.close();
+        super.onClose();
     }
 }

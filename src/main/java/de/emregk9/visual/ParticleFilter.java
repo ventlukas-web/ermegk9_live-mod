@@ -2,9 +2,9 @@ package de.emregk9.visual;
 
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
-import net.minecraft.registry.Registries;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 /** Schaltet stoerende Partikel aus (nur fuer dich). */
 public class ParticleFilter extends Feature {
@@ -20,9 +20,9 @@ public class ParticleFilter extends Feature {
         bool("totem", "Totem", false);
     }
 
-    public static boolean hide(ParticleEffect e) {
+    public static boolean hide(ParticleOptions e) {
         if (self == null || !self.isOn()) return false;
-        Identifier id = Registries.PARTICLE_TYPE.getId(e.getType());
+        Identifier id = BuiltInRegistries.PARTICLE_TYPE.getKey(e.getType());
         if (id == null) return false;
         String p = id.getPath();
         return (p.startsWith("explosion") && self.b("explosion", true))

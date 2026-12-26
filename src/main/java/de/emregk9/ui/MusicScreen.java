@@ -3,10 +3,9 @@ package de.emregk9.ui;
 import de.emregk9.Gfx;
 import de.emregk9.music.Music;
 import de.emregk9.music.Spotify;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
 import de.emregk9.core.Store;
 
 /** Musik-Fenster (Spotify oder Apple Music): links Playlists, rechts Lieder, unten Steuerung. Klick auf ein Lied spielt die Playlist ab dort. */
@@ -23,7 +22,7 @@ public class MusicScreen extends JScreen {
         // Untere Leiste zuerst planen (Fluss-Layout mit Umbruch), damit die Listen darueber enden
         record B(java.util.function.Supplier<String> label, Runnable act, int w, java.util.function.Supplier<Integer> style) {}
         java.util.List<B> bar = new java.util.ArrayList<>();
-        bar.add(new B(Music::name, () -> { Store.put("music", "source", Music.apple() ? 1 : 2); clearAndInit(); }, 82, () -> PLAIN));
+        bar.add(new B(Music::name, () -> { Store.put("music", "source", Music.apple() ? 1 : 2); rebuildWidgets(); }, 82, () -> PLAIN));
         if (Music.apple()) bar.add(new B(() -> "App öffnen", Music::connect, 70, () -> PLAIN));
         if (!Music.apple() && !Music.connected()) bar.add(new B(() -> "Mit Spotify verbinden", Music::connect, 130, () -> ACCENT));
         else if (Music.hasPlaylists()) bar.add(new B(() -> "Neu laden", () -> { Music.loadPlaylists(); if (Music.openPlaylistId() != null) Music.openPlaylist(Music.openPlaylistId()); }, 70, () -> PLAIN));
@@ -32,7 +31,7 @@ public class MusicScreen extends JScreen {
         bar.add(new B(() -> "⏭", Music::next, 30, () -> PLAIN));
         bar.add(new B(() -> "Leiser", () -> Music.volume(-10), 44, () -> PLAIN));
         bar.add(new B(() -> "Lauter", () -> Music.volume(10), 44, () -> PLAIN));
-        bar.add(new B(() -> "Fertig", this::close, 62, () -> ACCENT));
+        bar.add(new B(() -> "Fertig", this::onClose, 62, () -> ACCENT));
         int left = 14, right = width - 14, gap = 4;
         java.util.List<java.util.List<B>> lines = new java.util.ArrayList<>();
         java.util.List<B> cur = new java.util.ArrayList<>();
@@ -69,12 +68,12 @@ public class MusicScreen extends JScreen {
                 () -> t.name().equals(Music.nowTitle()) ? ACCENT : PLAIN);
         }
         if (pls.size() > rows) {
-            button("▲", () -> { plScroll = Math.max(0, plScroll - rows); clearAndInit(); }, x1, listBottom + 2, 40, 16, PLAIN);
-            button("▼", () -> { plScroll += rows; clearAndInit(); }, x1 + 44, listBottom + 2, 40, 16, PLAIN);
+            button("▲", () -> { plScroll = Math.max(0, plScroll - rows); rebuildWidgets(); }, x1, listBottom + 2, 40, 16, PLAIN);
+            button("▼", () -> { plScroll += rows; rebuildWidgets(); }, x1 + 44, listBottom + 2, 40, 16, PLAIN);
         }
         if (trs.size() > rows) {
-            button("▲", () -> { trScroll = Math.max(0, trScroll - rows); clearAndInit(); }, x2, listBottom + 2, 40, 16, PLAIN);
-            button("▼", () -> { trScroll += rows; clearAndInit(); }, x2 + 44, listBottom + 2, 40, 16, PLAIN);
+            button("▲", () -> { trScroll = Math.max(0, trScroll - rows); rebuildWidgets(); }, x2, listBottom + 2, 40, 16, PLAIN);
+            button("▼", () -> { trScroll += rows; rebuildWidgets(); }, x2 + 44, listBottom + 2, 40, 16, PLAIN);
         }
     }
 
@@ -84,24 +83,24 @@ public class MusicScreen extends JScreen {
         // Wenn Playlists/Lieder nachgeladen wurden: Liste neu aufbauen
         String op = Music.openPlaylistId();
         long sig = Music.playlists().size() * 100003L + Music.tracks().size() + (op == null ? 0 : op.hashCode()) + (Music.apple() ? 7 : 0);
-        if (sig != lastSeen) { lastSeen = sig; clearAndInit(); }
+        if (sig != lastSeen) { lastSeen = sig; rebuildWidgets(); }
     }
 
     @Override
-    protected void background(DrawContext ctx, int mx, int my) { panel(ctx, 4, 4, width - 8, height - 8); }
+    protected void background(GuiGraphicsExtractor ctx, int mx, int my) { panel(ctx, 4, 4, width - 8, height - 8); }
 
     @Override
-    protected void foreground(DrawContext ctx, int mx, int my, float delta) {
+    protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         logo(ctx, 14, 12);
-        ctx.drawText(textRenderer, Music.name(), 14 + logoW() + 8, 12, Gfx.MUTED, false);
+        ctx.text(font, Music.name(), 14 + logoW() + 8, 12, Gfx.MUTED, false);
         int colW = (width - 40) / 2;
-        ctx.drawText(textRenderer, "— PLAYLISTS", 14, 28, Gfx.MUTED, false);
-        ctx.drawText(textRenderer, "— LIEDER", 26 + colW, 28, Gfx.MUTED, false);
+        ctx.text(font, "— PLAYLISTS", 14, 28, Gfx.MUTED, false);
+        ctx.text(font, "— LIEDER", 26 + colW, 28, Gfx.MUTED, false);
         // "Jetzt laeuft" oben rechts in der Kopfzeile, gekuerzt – kann nichts ueberdecken
         String now = Music.nowTitle().isEmpty() ? Music.status() : (Music.playing() ? "▶ " : "❚❚ ") + Music.nowTitle() + " – " + Music.nowArtist();
-        int nx = 14 + logoW() + 8 + textRenderer.getWidth(Music.name()) + 16;
-        String nt = textRenderer.trimToWidth(now, Math.max(0, width - 14 - nx));
-        ctx.drawText(textRenderer, nt, width - 14 - textRenderer.getWidth(nt), 12, Gfx.ACC2, false);
+        int nx = 14 + logoW() + 8 + font.width(Music.name()) + 16;
+        String nt = font.plainSubstrByWidth(now, Math.max(0, width - 14 - nx));
+        ctx.text(font, nt, width - 14 - font.width(nt), 12, Gfx.ACC2, false);
         String[] help = null;
         if (Music.apple() && !Music.hasPlaylists()) help = new String[]{
             "Apple Music unter Windows (kein Login nötig):",
@@ -125,7 +124,7 @@ public class MusicScreen extends JScreen {
             int y = 50;
             for (String l : help) {
                 if (y > listBottom - 10) break;
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(l, width - 28), 14, y, y == 50 ? Gfx.ACC2 : Gfx.TEXT, false);
+                ctx.text(font, font.plainSubstrByWidth(l, width - 28), 14, y, y == 50 ? Gfx.ACC2 : Gfx.TEXT, false);
                 y += 12;
             }
         }

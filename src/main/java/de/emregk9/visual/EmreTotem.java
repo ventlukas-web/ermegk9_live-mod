@@ -3,9 +3,8 @@ package de.emregk9.visual;
 import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.resource.ResourcePackManager;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.server.packs.repository.PackRepository;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
@@ -52,17 +51,17 @@ public class EmreTotem extends Feature {
     }
 
     private static void apply(boolean on, boolean reload) {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         mc.execute(() -> {
             if (on && !Files.exists(dir().resolve("pack.mcmeta"))) return; // Skin noch nicht da
-            ResourcePackManager pm = mc.getResourcePackManager();
-            pm.scanPacks();
-            boolean is = pm.getEnabledIds().contains(ID);
-            if (is == on) { if (on && reload) mc.reloadResources(); return; }
-            List<String> en = new ArrayList<>(pm.getEnabledIds());
+            PackRepository pm = mc.getResourcePackRepository();
+            pm.reload();
+            boolean is = pm.getSelectedIds().contains(ID);
+            if (is == on) { if (on && reload) mc.reloadResourcePacks(); return; }
+            List<String> en = new ArrayList<>(pm.getSelectedIds());
             if (on) en.add(ID); else en.remove(ID);
-            pm.setEnabledProfiles(en);
-            mc.options.refreshResourcePacks(pm);
+            pm.setSelected(en);
+            mc.options.updateResourcePacks(pm);
         });
     }
 }

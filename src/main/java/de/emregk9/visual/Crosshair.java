@@ -5,9 +5,8 @@ import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import java.util.List;
 
 /** Eigenes Fadenkreuz: Form, Farbe, Groesse, Abstand, Dicke, Punkt, Kontur. */
@@ -28,15 +27,15 @@ public class Crosshair extends Feature {
     @Override
     public void init() {
         HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, orig -> (ctx, tick) -> {
-            if (!isOn()) { orig.render(ctx, tick); return; }
-            MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) return;
+            if (!isOn()) { orig.extractRenderState(ctx, tick); return; }
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.options.hideGui || !mc.options.getCameraType().isFirstPerson()) return;
             Gfx.apply();
-            draw(ctx, ctx.getScaledWindowWidth() / 2, ctx.getScaledWindowHeight() / 2);
+            draw(ctx, ctx.guiWidth() / 2, ctx.guiHeight() / 2);
         });
     }
 
-    private void draw(DrawContext ctx, int cx, int cy) {
+    private void draw(GuiGraphicsExtractor ctx, int cx, int cy) {
         int style = i("style", 0), len = i("len", 5), gap = i("gap", 2), t = i("thick", 1), half = t / 2;
         int ci = i("color", 0), col = ci == 0 ? Gfx.lerp(Gfx.ACC1, Gfx.ACC2, 0.5f) : RGB[Math.floorMod(ci, RGB.length)];
         for (int pass = b("outline", true) ? 0 : 1; pass < 2; pass++) {

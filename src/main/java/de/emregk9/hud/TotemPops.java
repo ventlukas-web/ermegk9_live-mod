@@ -3,9 +3,8 @@ package de.emregk9.hud;
 import de.emregk9.core.Notify;
 import de.emregk9.core.RowsHud;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,7 +26,7 @@ public class TotemPops extends RowsHud {
     @Override public void init() { ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { pops.clear(); last.clear(); })); }
 
     /** Vom Mixin: Totem wurde ausgeloest. */
-    public static void pop(PlayerEntity p) {
+    public static void pop(Player p) {
         if (self == null || !self.isOn()) return;
         String n = p.getName().getString();
         int c = self.pops.merge(n, 1, Integer::sum);
@@ -36,7 +35,7 @@ public class TotemPops extends RowsHud {
     }
 
     @Override
-    protected void rows(MinecraftClient mc, List<Row> out, boolean preview) {
+    protected void rows(Minecraft mc, List<Row> out, boolean preview) {
         if (pops.isEmpty()) { if (preview) out.add(new Row("Spieler", "2")); return; }
         List<String> l = new ArrayList<>(pops.keySet());
         l.sort((a, b) -> Long.compare(last.getOrDefault(b, 0L), last.getOrDefault(a, 0L)));

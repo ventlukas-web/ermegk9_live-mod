@@ -1,11 +1,10 @@
 package de.emregk9.core;
 
-import net.minecraft.client.MinecraftClient;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
 
 /**
  * Grundbaustein von EmreGK9: jedes Feature hat eine ID, einen Namen, einen Bereich, einen An/Aus-Zustand
@@ -55,7 +54,7 @@ public abstract class Feature {
     public void changed() {}
 
     /** Jeden Client-Tick, nur wenn an. */
-    public void tick(MinecraftClient mc) {}
+    public void tick(Minecraft mc) {}
 
     // ---------------------------------------------------------------- Einstellungen
 

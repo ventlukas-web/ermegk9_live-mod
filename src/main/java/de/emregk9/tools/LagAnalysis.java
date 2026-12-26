@@ -6,13 +6,12 @@ import de.emregk9.core.Chat;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Features;
 import de.emregk9.core.Profiler;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Text;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 /** Lag-Analyse: Bildrate, Ruckler, Zeit pro Feature, RAM, Entities – mit konkreten Tipps. Ausgabe im Chat (/emre lag). */
 public class LagAnalysis extends Feature {
@@ -25,7 +24,7 @@ public class LagAnalysis extends Feature {
     @Override public boolean hasToggle() { return false; }
 
     public static List<String> analyze() {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         List<String> out = new ArrayList<>();
         double[] fs = Profiler.frameStats();
         double avgFps = fs[0] <= 0 ? 0 : 1000.0 / fs[0];
@@ -34,9 +33,9 @@ public class LagAnalysis extends Feature {
         long used = (rt.totalMemory() - rt.freeMemory()) >> 20, max = rt.maxMemory() >> 20;
         out.add("RAM: " + used + " / " + max + " MB");
         int ents = 0;
-        if (mc.world != null) for (var e : mc.world.getEntities()) ents++;
+        if (mc.level != null) for (var e : mc.level.entitiesForRendering()) ents++;
         out.add("Entities in der Nähe: " + ents);
-        if (mc.options != null) out.add("Sichtweite: " + mc.options.getViewDistance().getValue() + " Chunks");
+        if (mc.options != null) out.add("Sichtweite: " + mc.options.renderDistance().get() + " Chunks");
 
         // Teuerste Features (Zeit pro Aufruf)
         double secs = Math.max(1, (System.currentTimeMillis() - Profiler.since) / 1000.0);
@@ -60,7 +59,7 @@ public class LagAnalysis extends Feature {
         List<String> tips = new ArrayList<>();
         if (used > max * 0.85) tips.add("RAM fast voll – im Launcher mehr RAM geben (z. B. 4–6 GB).");
         if (fs[1] > 100) tips.add("Starke Ruckler (>100 ms) – oft Chunk-Laden oder volle RAM.");
-        if (mc.options != null && mc.options.getViewDistance().getValue() > 12) tips.add("Sichtweite über 12 – FPS-Optimierung → \"Sichtweite max. 8\".");
+        if (mc.options != null && mc.options.renderDistance().get() > 12) tips.add("Sichtweite über 12 – FPS-Optimierung → \"Sichtweite max. 8\".");
         if (ents > 400) tips.add("Sehr viele Entities – Entity-Distanz senken (FPS-Optimierung).");
         if (!top.isEmpty() && (double) top.get(0)[1] > 20) tips.add("Ein EmreGK9-Feature braucht viel Zeit – " + top.get(0)[0] + " testweise ausschalten.");
         if (avgFps > 0 && avgFps < 40) tips.add("Niedrige FPS – FPS-Optimierung einschalten, Sodium installieren.");
@@ -70,7 +69,7 @@ public class LagAnalysis extends Feature {
     }
 
     public static void report() {
-        Chat.info(Text.literal("Lag-Analyse").styled(s -> s.withBold(true).withColor(Gfx.ACC2 & 0xFFFFFF)));
+        Chat.info(Component.literal("Lag-Analyse").withStyle(s -> s.withBold(true).withColor(Gfx.ACC2 & 0xFFFFFF)));
         for (String l : analyze()) Chat.info(l);
     }
 }
