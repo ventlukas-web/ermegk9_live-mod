@@ -10,7 +10,6 @@ import de.emregk9.core.Profiler;
 import de.emregk9.hud.ArmorHud;
 import de.emregk9.hud.ClockHud;
 import de.emregk9.hud.CompassHud;
-import de.emregk9.hud.CoordsHud;
 import de.emregk9.hud.FpsHud;
 import de.emregk9.hud.ItemCounterHud;
 import de.emregk9.hud.KeystrokesHud;
@@ -75,7 +74,6 @@ public class EmreClient implements ClientModInitializer {
         Features.add(new HudSettings());
         Features.add(new ClockHud());
         Features.add(new FpsHud());
-        Features.add(new CoordsHud());
         Features.add(new KeystrokesHud());
         Features.add(new ModuleListHud());
         Features.add(new RamHud());
@@ -89,7 +87,6 @@ public class EmreClient implements ClientModInitializer {
         Features.add(new WaypointsHud());
         Features.add(new NotesHud());
         Features.add(new ScoreboardHud());
-        Features.add(new de.emregk9.visual.EmreTotem());
         Features.add(new Fullbright());
         Features.add(new NoFog());
         Features.add(new AntiLeak());
@@ -159,6 +156,7 @@ public class EmreClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             SkinView.load();
+            de.emregk9.visual.OldTotem.remove();
             Features.started();
         });
 

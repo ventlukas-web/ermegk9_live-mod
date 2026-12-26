@@ -6,11 +6,13 @@ Client-Mod für emregk9_live. Design in Gold und Hellrosa, sein Skin im Menü un
 
 **Tasten:** J = Menü · C (halten) = Zoom · H = Twitch-Chat ein/aus · F9 = Screenshot ohne HUD
 
+Am Anfang ist nur der Twitch-Chat eingeschaltet, alle anderen HUDs sind aus.
+
 | Bereich | Funktionen |
 |---|---|
 | Chat | Twitch-Chat im Spiel, zweiter Chat, Werbeblocker, Pay- & TPA-Schutz, Befehls-Tasten |
-| HUD | Uhr, FPS/Ping, Koordinaten, Keystrokes, Modul-Liste, RAM, Kompass, Rüstung, Item-Zähler, PvP-Anzeige, PvP-Items, Totem-Pops, Kampf-Kit, Wegpunkte, Notizen, Scoreboard |
-| Visuals | Emre-Totem, Fullbright, NoFog, Anti-Leak, Partikel, Jump-Ringe, Regen, Low-HP-Warnung, Zoom, Fadenkreuz, Treffer-Effekte, Partikel ausblenden, Menü-Design |
+| HUD | Uhr, FPS/Ping, Keystrokes, Modul-Liste, RAM, Kompass, Rüstung, Item-Zähler, PvP-Anzeige, PvP-Items, Totem-Pops, Kampf-Kit, Wegpunkte, Notizen, Scoreboard |
+| Visuals | Fullbright, NoFog, Anti-Leak, Partikel, Jump-Ringe, Regen, Low-HP-Warnung, Zoom, Fadenkreuz, Treffer-Effekte, Partikel ausblenden, Menü-Design |
 | Stream | Auktion, Giveaway, Spenden & Top-Spender, Werbung |
 | Tools | Rechner, Timer, Screenshot, Schematic-Vorschau, Lag-Analyse, FPS-Optimierung, Auto-Sprint, Werkzeug-Schutz, echter Item-Name |
 | Musik / Server | Spotify, Beitreten-Button |

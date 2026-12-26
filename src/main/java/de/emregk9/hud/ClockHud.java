@@ -10,7 +10,7 @@ public class ClockHud extends RowsHud {
     private static final DateTimeFormatter SEC = DateTimeFormatter.ofPattern("HH:mm:ss"), MIN = DateTimeFormatter.ofPattern("HH:mm");
 
     public ClockHud() {
-        super("clock", "Uhrzeit", "Echte Uhrzeit und optional die Ingame-Zeit.", true, 0.01f, 0.40f);
+        super("clock", "Uhrzeit", "Echte Uhrzeit und optional die Ingame-Zeit.", false, 0.01f, 0.40f);
         bool("seconds", "Sekunden", true);
         bool("world", "Ingame-Zeit", false);
     }

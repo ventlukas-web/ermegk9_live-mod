@@ -14,7 +14,7 @@ public class KeystrokesHud extends HudFeature {
     private static final int S = 20, G = 2;
 
     public KeystrokesHud() {
-        super("keys", "Keystrokes", "Zeigt WASD, Maustasten (CPS) und Leertaste.", true, 0.01f, 0.72f);
+        super("keys", "Keystrokes", "Zeigt WASD, Maustasten (CPS) und Leertaste.", false, 0.01f, 0.72f);
         bool("mouse", "Maustasten + CPS", true);
         bool("space", "Leertaste", true);
     }
