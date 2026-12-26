@@ -35,7 +35,7 @@ public class HudEditorScreen extends JScreen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
+    protected void drawBack(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         Gfx.apply();
         ctx.fill(0, 0, width, height, 0x40000000);
         for (int x = 0; x < width; x += 20) ctx.fill(x, 0, x + 1, height, 0x0CFFFFFF);

@@ -252,7 +252,7 @@ public class MenuScreen extends JScreen {
         if (t.startsWith("/")) t = t.substring(1);
         if (t.isEmpty()) return;
         Store.saveNow();
-        net.minecraft.client.de.emregk9.C.setScreen(null);
+        de.emregk9.C.setScreen(null);
         de.emregk9.core.Chat.command(t);
     }
 

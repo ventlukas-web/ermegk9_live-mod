@@ -29,6 +29,6 @@ jobs:
           CP=$(echo $J | tr ' ' ':')
           F=$(find ~/.gradle -name "fabric-*.jar" -path "*fabric-api*" | tr '\n' ':')
           for c in net.fabricmc.fabric.api.client.screen.v1.ScreenEvents net.fabricmc.fabric.api.client.screen.v1.Screens net.fabricmc.fabric.api.resource.v1.ResourceLoader net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.command.v2.ClientCommands net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents\$Game; do echo "## $c"; javap -cp "$F:$CP" "$c" 2>&1 | sed 's/^/## /'; done
-          unzip -l $J | grep -E "Pipelines?.class|DynamicTexture|platform/|OS.class|OperatingSystem|Util.class|FogData|BackedTexture" | sed 's/^/## /' | head -90
+          unzip -l $J | grep -E "/StringArgument|/IntegerArgument|Pipelines?.class|DynamicTexture|platform/|OS.class|OperatingSystem|Util.class|FogData|BackedTexture" | sed 's/^/## /' | head -90
           for c in $(cat dump.txt); do echo "## $c"; javap -private -cp "$CP" "$c" 2>&1 | sed 's/^/## /' | head -400; done
           exit $RC
