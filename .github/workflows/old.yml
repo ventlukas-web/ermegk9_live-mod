@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ["1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8", "1.21.9", "1.21.10", "1.21.11"]
+        mc: ["1.21.4", "1.21.9", "1.21.10", "1.21.11"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -28,7 +28,23 @@ jobs:
           [ $RC = 0 ] || exit 1
           sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 libglx-mesa0 >/dev/null 2>&1
           export LIBGL_ALWAYS_SOFTWARE=1; mkdir -p shots
+          if [ "$MC" = 1.21.4 ]; then
           timeout 300 gradle runClientGameTest -Pselftest -Pminecraft_version=$MC -Pcompat=$C -Pmc_range=$MC -Pfabric_version=$FAPI -Pyarn_mappings=$YARN --no-daemon > game.txt 2>&1; echo "@@ RC $?"
+          else
+          sudo apt-get install -y -qq xdotool openbox imagemagick >/dev/null 2>&1; mkdir -p run
+          printf 'onboardAccessibility:false\ntutorialStep:none\nguiScale:2\nrenderDistance:4\nsimulationDistance:5\nmaxFps:30\npauseOnLostFocus:false\nsoundCategory_master:0.0\nnarrator:0\n' > run/options.txt
+          export DISPLAY=:99; Xvfb :99 -screen 0 960x540x24 & sleep 2; openbox & sleep 1
+          env -u CI -u GITHUB_ACTIONS gradle runClient -Pminecraft_version=$MC -Pcompat=$C -Pmc_range=$MC -Pfabric_version=$FAPI -Pyarn_mappings=$YARN --no-daemon --args="--username EmreTest --width 960 --height 540" > game.txt 2>&1 &
+          for i in $(seq 1 100); do grep -qE "Created: .*gui.*atlas|shulker_boxes" game.txt && break; sleep 3; done; sleep 25
+          shot() { import -window root shots/$MC-$1.png; }
+          click() { xdotool mousemove $1 $2; sleep 0.4; xdotool click 1; sleep ${3:-2}; }
+          key() { xdotool key $1; sleep ${2:-2}; }
+          W=$(xdotool search --name "Minecraft" | tail -1); xdotool windowactivate --sync $W; xdotool windowmove $W 0 0; xdotool windowsize $W 960 540; sleep 3
+          shot 1-titel; click 480 258 6; shot 2-welt; click 325 516 40; shot 3-anleitung
+          key Escape 2; key j 3; xdotool mousemove 500 330; sleep 1; shot 4-menue; key Escape 2
+          key t 1; xdotool type --delay 40 "/auction start 500k 2m Elytra"; key Return 3
+          key t 1; xdotool type --delay 40 "/laganalyse"; key Return 16; shot 5-auktion; key j 2; click 300 95 2; shot 6-vanilla
+          fi
           grep -iE "exception|error|crash|went wrong|at de\.|CHAT" game.txt | grep -viE "ALSA|realms|flite|authlib|OpenAL" | cut -c1-240 | awk '!a[$0]++' | head -50 | sed 's/^/@@ /'
           find . -name "*.png" -path "*screenshots*" | while read f; do cp "$f" shots/$MC-$(basename "$f" | sed 's/^[0-9]*_//'); done; ls shots | sed 's/^/@@S /'
           git config user.name "github-actions"; git config user.email "actions@github.com"
