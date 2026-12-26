@@ -13,7 +13,7 @@ final class CommandList {
     private static Cmd e(String t, String d) { return new Cmd(t, d, true); }
 
     static final List<Cmd> ALL = List.of(
-        c("/emre", "Menü öffnen"), c("/emre hud", "Anzeigen verschieben"), c("/emre tasten", "Tasten einstellen"), c("/emre anleitung", "Anleitung zeigen"),
+        c("/emre", "Menü öffnen"), c("/emre light", "Alle HUDs aus- oder einblenden"), c("/emre hud", "Anzeigen verschieben"), c("/emre tasten", "Tasten einstellen"), c("/emre anleitung", "Anleitung zeigen"),
         c("/laganalyse", "Alle Mods auf Lag durchsuchen"),
         e("/emre kanal emregk9", "Twitch-Kanal wechseln"), c("/emre an", "Twitch-Chat an"), c("/emre aus", "Twitch-Chat aus"), c("/emre leeren", "Twitch-Chat leeren"),
         e("/giveaway start 5m 64 Diamanten", "Giveaway starten"), c("/giveaway end", "Jetzt ziehen (Glücksrad)"), c("/giveaway reroll", "Neu ziehen"),

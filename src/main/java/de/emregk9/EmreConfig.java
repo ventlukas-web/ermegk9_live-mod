@@ -15,6 +15,8 @@ public class EmreConfig {
 
     /** Twitch-Chat-HUD an/aus (trennt auch die Verbindung). */
     public boolean enabled = true;
+    /** Alle wie viele Sekunden die Twitch-Verbindung geprueft wird. */
+    public int checkSeconds = 5;
     /** Twitch-Kanal, dessen Chat angezeigt wird. */
     public String channel = "emregk9";
 
@@ -80,6 +82,7 @@ public class EmreConfig {
         if (customAcc2 == null) customAcc2 = "#FFB8DE";
         channel = normalizeChannel(channel);
         if (version < 2) { version = 2; radius = 10; menuOpacity = 55; }
+        checkSeconds = Math.max(2, Math.min(60, checkSeconds));
         menuOpacity = Math.max(20, Math.min(100, menuOpacity));
         width = Math.max(140, Math.min(400, width));
         scale = Math.max(0.5f, Math.min(2.0f, scale));

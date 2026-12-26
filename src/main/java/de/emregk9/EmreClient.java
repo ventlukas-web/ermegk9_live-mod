@@ -61,6 +61,9 @@ public class EmreClient implements ClientModInitializer {
     /** Twitch-Chat per Taste ausgeblendet (Verbindung bleibt). */
     public static boolean hidden;
 
+    /** /emre light: alle HUDs der Mod aus, bis man es wieder ausschaltet. */
+    public static boolean light() { return de.emregk9.core.Store.bool("_light", "on", false); }
+
     @Override
     public void onInitializeClient() {
         EmreConfig.get();
@@ -125,6 +128,7 @@ public class EmreClient implements ClientModInitializer {
             Profiler.frame();
             if (mc.options.hudHidden || mc.currentScreen instanceof de.emregk9.ui.JScreen) return; // im Menue nicht durchscheinen
             Layout.begin(ctx, mc, false);
+            if (light()) { de.emregk9.streaming.Wheel.render(ctx, mc); return; }
             TwitchHud.render(ctx, tick);
             if (EmreConfig.get().enabled && !hidden && TwitchHud.visibleRecently())
                 Layout.occupied().add(new float[]{TwitchHud.bx, TwitchHud.by, TwitchHud.bw, TwitchHud.bh});
@@ -138,7 +142,7 @@ public class EmreClient implements ClientModInitializer {
         HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, orig -> (ctx, tick) -> {
             ScoreboardHud sb = Features.get(ScoreboardHud.class);
             MinecraftClient mc = MinecraftClient.getInstance();
-            if (sb != null && sb.isOn()) { if (!(mc.currentScreen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
+            if (sb != null && sb.isOn() && !light()) { if (!(mc.currentScreen instanceof de.emregk9.ui.JScreen)) sb.render(ctx, mc, false); }
             else orig.render(ctx, tick);
         });
 
