@@ -129,9 +129,9 @@ public class MenuScreen extends JScreen {
 
         if (searching()) {
             List<Goal> gs = goals();
-            int n = Math.min(3, gs.size()), qw = (gridW - 4 * Math.max(0, n - 1)) / Math.max(1, n);
-            for (int i = 0; i < n; i++) button(gs.get(i).name(), gs.get(i).open(), gridX + i * (qw + 4), top + 4, qw, 18, ACCENT);
-            if (n > 0) qTop = 24;
+            int gn = Math.min(3, gs.size()), qw = (gridW - 4 * Math.max(0, gn - 1)) / Math.max(1, gn);
+            for (int i = 0; i < gn; i++) button(gs.get(i).name(), gs.get(i).open(), gridX + i * (qw + 4), top + 4, qw, 18, ACCENT);
+            if (gn > 0) qTop = 24;
         }
 
         // Feature-Karten
