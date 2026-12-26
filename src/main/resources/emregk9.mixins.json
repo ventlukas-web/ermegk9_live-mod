@@ -1,0 +1,20 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "de.emregk9.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "OptionValueAccess",
+    "NoFogMixin",
+    "WidgetStyleMixin",
+    "SliderValueAccess",
+    "MenuBackgroundMixin",
+    "ListBackgroundMixin",
+    "SplashMixin",
+    "TotemPopMixin",
+    "ParticleFilterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
