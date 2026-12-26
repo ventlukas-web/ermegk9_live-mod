@@ -12,7 +12,8 @@
     "ListBackgroundMixin",
     "SplashMixin",
     "TotemPopMixin",
-    "ParticleFilterMixin"
+    "ParticleFilterMixin",
+    "TitlePanoramaMixin"
   ],
   "injectors": {
     "defaultRequire": 0

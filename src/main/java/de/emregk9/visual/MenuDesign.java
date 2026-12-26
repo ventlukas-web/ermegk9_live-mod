@@ -33,6 +33,9 @@ public class MenuDesign extends Feature {
         try { return self != null && !Gfx.vanilla() && self.isOn() && Store.bool(self.id, key, true); } catch (Throwable t) { return false; }
     }
 
+    /** Knoepfe, die JoinButton selbst zeichnet. */
+    public static final java.util.Set<Object> OWN = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     public static boolean buttons() { return on("buttons"); }
     public static boolean backgrounds() { return on("backgrounds"); }
     public static boolean title() { return on("title"); }
