@@ -28,6 +28,8 @@ public class MenuScreen extends JScreen {
     private static int cardPage, setPage;
 
     private int sideW = 92, detW, gridX, gridW, top = 30, bottom;
+    /** Lage und Groesse des Menue-Fensters (deckt nicht den ganzen Bildschirm ab). */
+    private int ox, oy, pw, ph, right;
     private final List<int[]> cards = new ArrayList<>();        // {x, y, w, h, index}
     private List<Feature> shown = new ArrayList<>();
     private final List<Object[]> setRows = new ArrayList<>();  // {Setting, x, y, w}
@@ -44,27 +46,31 @@ public class MenuScreen extends JScreen {
     @Override
     protected void build() {
         cards.clear(); setRows.clear();
-        bottom = height - 10;
-        detW = width < 560 ? 150 : 176;
-        gridX = 10 + sideW + 8;
-        gridW = width - gridX - detW - 18;
-        if (gridW < 110) { detW = Math.max(120, width - gridX - 18 - 110); gridW = Math.max(60, width - gridX - detW - 18); }
+        pw = Math.min(width, Math.max(390, Math.min(620, width * 72 / 100)));
+        ph = Math.min(height, Math.max(216, Math.min(340, height * 75 / 100)));
+        ox = (width - pw) / 2; oy = (height - ph) / 2; right = ox + pw;
+        top = oy + 30;
+        bottom = oy + ph - 10;
+        detW = pw < 560 ? 150 : 176;
+        gridX = ox + 10 + sideW + 8;
+        gridW = right - gridX - detW - 18;
+        if (gridW < 110) { detW = Math.max(120, right - gridX - 18 - 110); gridW = Math.max(60, right - gridX - detW - 18); }
 
         // Bereiche
         int y = top + 4;
         int n = Category.values().length;
-        int avail = (bottom - 94) - y;                       // Platz bis zu den unteren Knoepfen
+        int avail = (bottom - 66) - y;                       // Platz bis zu den unteren Knoepfen
         int step = Math.max(12, Math.min(21, avail / n)), bh = Math.max(10, step - 3);
         for (Category c : Category.values()) {
-            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; rebuildWidgets(); }, 14, y, sideW - 8, bh,
+            button(() -> c.label, () -> { cat = c; sel = null; cardPage = 0; setPage = 0; rebuildWidgets(); }, ox + 14, y, sideW - 8, bh,
                 () -> cat == c ? ACCENT : GHOST);
             y += step;
         }
         sideEnd = y;
-        button("Anleitung", () -> Screens.open(TutorialScreen::new), 14, bottom - 90, sideW - 8, 18, PLAIN);
-        button("Tasten", () -> Screens.open(KeysScreen::new), 14, bottom - 68, sideW - 8, 18, PLAIN);
-        button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), 14, bottom - 46, sideW - 8, 18, PLAIN);
-        button("Fertig", this::onClose, 14, bottom - 24, sideW - 8, 18, ACCENT);
+        button("Anleitung", () -> Screens.open(TutorialScreen::new), ox + 14, bottom - 62, sideW - 8, 14, PLAIN);
+        button("Tasten", () -> Screens.open(KeysScreen::new), ox + 14, bottom - 46, sideW - 8, 14, PLAIN);
+        button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), ox + 14, bottom - 30, sideW - 8, 14, PLAIN);
+        button("Fertig", this::onClose, ox + 14, bottom - 14, sideW - 8, 14, ACCENT);
 
         if (cat == Category.THEMES) { buildThemes(); return; }
 
@@ -115,7 +121,7 @@ public class MenuScreen extends JScreen {
     private static int rowHeight(Setting s) { return s.kind == Setting.Kind.TEXT ? 32 : 22; }
 
     private void buildSettings(Feature f) {
-        int x = width - detW - 10, w = detW - 12, y0 = top + 4 + 40, maxY = bottom - 24;
+        int x = right - detW - 10, w = detW - 12, y0 = top + 4 + 40, maxY = bottom - 24;
         List<Setting> ss = f.settings();
         // Seiten anhand der echten Zeilenhoehen bilden
         List<Integer> starts = new ArrayList<>();
@@ -174,7 +180,7 @@ public class MenuScreen extends JScreen {
             Button b = button(() -> "", () -> { EmreConfig c = EmreConfig.get(); c.theme = t.id(); c.save(); }, cx, cy, cw, ch, () -> GHOST);
             b.setMessage(Component.literal(t.name()));
         }
-        int x = width - detW - 10, w = detW - 12, y = top + 4 + 40;
+        int x = right - detW - 10, w = detW - 12, y = top + 4 + 40;
         EmreConfig c = EmreConfig.get();
         field(x + 6, y, w, 18, c.customAcc1, 7, v -> { EmreConfig k = EmreConfig.get(); k.customAcc1 = v; k.save(); })
             .setHint(Component.literal("Farbe 1 #FFCF5C"));
@@ -199,29 +205,53 @@ public class MenuScreen extends JScreen {
             k.radius = radii[(i + 1) % radii.length];
             k.save();
         }, x + 6, y + 78, w, 18, () -> PLAIN);
+        button(() -> "Deckkraft: " + EmreConfig.get().menuOpacity + " %", () -> {
+            EmreConfig k = EmreConfig.get();
+            int[] o = {40, 55, 70, 85, 100};
+            int i = 1;
+            for (int j = 0; j < o.length; j++) if (o[j] == k.menuOpacity) i = j;
+            k.menuOpacity = o[(i + 1) % o.length];
+            k.save();
+        }, x + 6, y + 100, w, 18, () -> PLAIN);
     }
 
     // ---------------------------------------------------------------- Zeichnen
 
+    /** Fenster, durch das man das Spiel noch sieht (Deckkraft unter Themes). */
+    private void glassPanel(GuiGraphicsExtractor ctx) {
+        int a = EmreConfig.get().menuOpacity * 255 / 100;
+        Gfx.round(ctx, ox + 6, oy + 6, pw - 12, ph - 12, 0, Gfx.alpha(Gfx.BG, a));
+        Gfx.sideBar(ctx, ox + 6, oy + 6, ph - 12, Gfx.ACC1, Gfx.ACC2);
+        Gfx.glass(a);
+    }
+
+    @Override protected int dim() { return 0; }
+
+    @Override
+    public void onClose() {
+        Store.saveNow();
+        super.onClose();
+    }
+
     @Override
     protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
-        panel(ctx, 6, 6, width - 12, height - 12);
-        ctx.fill(10 + sideW, top, 11 + sideW, bottom, Gfx.LINE);
-        int dx = width - detW - 10;
+        glassPanel(ctx);
+        ctx.fill(ox + 10 + sideW, top, ox + 11 + sideW, bottom, Gfx.LINE);
+        int dx = right - detW - 10;
         Gfx.box(ctx, dx, top, detW, bottom - top, Gfx.TILE, Gfx.LINE);
     }
 
     @Override
     protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         int headW = SkinView.ready() ? 16 : 0;
-        if (headW > 0) SkinView.head(ctx, 14, 9, 14);
-        logo(ctx, 14 + headW, 14);
+        if (headW > 0) SkinView.head(ctx, ox + 14, oy + 9, 14);
+        logo(ctx, ox + 14 + headW, oy + 14);
         drawSkin(ctx);
         String st = TwitchChat.state == TwitchChat.State.CONNECTED ? "LIVE" : null;
-        if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, width - 52, 12, Gfx.LIVE);
-        int subX = 14 + headW + logoW() + 8;
-        ctx.text(font, font.plainSubstrByWidth("by emregk9_live · " + cat.label, Math.max(0, width - 64 - subX)), subX, 14, Gfx.MUTED, false);
-        Gfx.hgrad(ctx, 14, 25, width - 14, 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
+        if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, right - 52, oy + 12, Gfx.LIVE);
+        int subX = ox + 14 + headW + logoW() + 8;
+        ctx.text(font, font.plainSubstrByWidth("by emregk9_live · " + cat.label, Math.max(0, right - 64 - subX)), subX, oy + 14, Gfx.MUTED, false);
+        Gfx.hgrad(ctx, ox + 14, oy + 25, right - 14, oy + 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
         if (cat == Category.THEMES) { drawThemes(ctx, mx, my); return; }
 
@@ -233,7 +263,7 @@ public class MenuScreen extends JScreen {
             if (f.hasToggle() && f.isOn()) Gfx.sideBar(ctx, c[0] + 1, c[1], c[3], Gfx.ACC1, Gfx.ACC2);
             int tw = c[2] - (f.hasToggle() ? 40 : 20);
             String nm = f.name;
-            while (nm.length() > 1 && font.width(Component.literal(nm).withStyle(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
+            while (nm.length() > 1 && font.right(Component.literal(nm).withStyle(s -> s.withBold(true))) > tw) nm = nm.substring(0, nm.length() - 1);
             if (!nm.equals(f.name)) nm = nm.substring(0, Math.max(1, nm.length() - 1)) + "…";
             ctx.text(font, Component.literal(nm).withStyle(s -> s.withBold(true)), c[0] + 8, c[1] + 6, Gfx.TEXT, false);
             ctx.text(font, font.plainSubstrByWidth(f.desc, tw), c[0] + 8, c[1] + 19, Gfx.MUTED, false);
@@ -243,10 +273,10 @@ public class MenuScreen extends JScreen {
         if (shown.isEmpty()) ctx.text(font, "Hier ist noch nichts.", gridX, top + 10, Gfx.MUTED, false);
 
         // Einstellungs-Spalte
-        int dx = width - detW - 10;
+        int dx = right - detW - 10;
         if (sel != null) {
             String tn = sel.name;
-            while (tn.length() > 1 && font.width(Component.literal(tn).withStyle(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
+            while (tn.length() > 1 && font.right(Component.literal(tn).withStyle(s -> s.withBold(true))) > detW - 16) tn = tn.substring(0, tn.length() - 1);
             ctx.text(font, Component.literal(tn).withStyle(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
             List<FormattedCharSequence> lines = font.split(Component.literal(sel.desc), detW - 16);
             for (int i = 0; i < Math.min(2, lines.size()); i++) ctx.text(font, lines.get(i), dx + 8, top + 20 + i * 10, Gfx.MUTED, false);
@@ -263,8 +293,8 @@ public class MenuScreen extends JScreen {
                 Gfx.toggle(ctx, x + w - 21, y + 5, s.on());
             } else {
                 String v = s.shown();
-                ctx.text(font, font.plainSubstrByWidth(s.label, w - font.width(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
-                ctx.text(font, v, x + w - 5 - font.width(v), y + 5, Gfx.ACC2, false);
+                ctx.text(font, font.plainSubstrByWidth(s.label, w - font.right(v) - 14), x + 5, y + 5, Gfx.TEXT, false);
+                ctx.text(font, v, x + w - 5 - font.right(v), y + 5, Gfx.ACC2, false);
             }
         }
     }
@@ -272,10 +302,10 @@ public class MenuScreen extends JScreen {
     /** emregk9_live als Figur im freien Platz unter den Bereichen (nur wenn genug Platz ist). */
     private void drawSkin(GuiGraphicsExtractor ctx) {
         if (!SkinView.ready()) return;
-        int free = (bottom - 94) - sideEnd;
+        int free = (bottom - 66) - sideEnd;
         int s = Math.min(4, (free - 6) / 32);
         if (s < 1) return;
-        int w = 16 * s, h = 32 * s, x = 14 + (sideW - 8 - w) / 2, y = sideEnd + (free - h) / 2;
+        int w = 16 * s, h = 32 * s, x = ox + 14 + (sideW - 8 - w) / 2, y = sideEnd + (free - h) / 2;
         SkinView.body(ctx, x, y, s);
     }
 
@@ -295,16 +325,10 @@ public class MenuScreen extends JScreen {
             if (on) ctx.text(font, "✔", c[0] + c[2] - 13, c[1] + 8, t.acc1(), false);
             Gfx.outline(ctx, c[0], c[1], c[2], c[3], on ? t.acc1() : (hover ? Gfx.lerp(t.acc1(), 0, 0.4f) : Gfx.LINE));
         }
-        int dx = width - detW - 10;
+        int dx = right - detW - 10;
         ctx.text(font, Component.literal("Eigenes Theme").withStyle(s -> s.withBold(true)), dx + 8, top + 8, Gfx.ACC1, false);
         ctx.text(font, "Zwei Farben als #RRGGBB", dx + 8, top + 20, Gfx.MUTED, false);
         ctx.text(font, "eintragen und benutzen.", dx + 8, top + 30, Gfx.MUTED, false);
         ctx.text(font, Component.literal("Design").withStyle(s -> s.withBold(true)), dx + 8, top + 106, Gfx.ACC1, false);
-    }
-
-    @Override
-    public void onClose() {
-        Store.saveNow();
-        super.onClose();
     }
 }

@@ -39,6 +39,11 @@ public final class Gfx {
         TEXT = t.text(); MUTED = t.muted();
     }
 
+    /** Kacheln durchsichtig (a < 255) oder wieder deckend (255) zeichnen. */
+    public static void glass(int a) {
+        TILE = alpha(TILE, a); TILE_HOVER = alpha(TILE_HOVER, Math.min(255, a + 40)); OFF = alpha(OFF, Math.min(255, a + 60));
+    }
+
     /** Kennung, damit gecachte Chat-Zeilen beim Theme-Wechsel neu gebaut werden. */
     public static int themeKey() { return applied == null ? 0 : applied.hashCode(); }
 

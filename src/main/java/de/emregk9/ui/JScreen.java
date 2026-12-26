@@ -72,10 +72,13 @@ public abstract class JScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta) {
         Gfx.apply();
-        ctx.fill(0, 0, width, height, 0x66000000); // kein Blur
+        if (dim() != 0) ctx.fill(0, 0, width, height, dim()); // kein Blur
         background(ctx, mouseX, mouseY);
         for (EditBox f : fields) if (f.isVisible()) fieldBox(ctx, f);
     }
+
+    /** Abdunklung hinter dem Fenster (ARGB), 0 = keine. */
+    protected int dim() { return 0x66000000; }
 
     /** Panels usw. hinter den Widgets. */
     protected void background(GuiGraphicsExtractor ctx, int mx, int my) {}
@@ -91,6 +94,7 @@ public abstract class JScreen extends Screen {
             drawBtn(ctx, b, mouseX, mouseY);
         }
         foreground(ctx, mouseX, mouseY, delta);
+        Gfx.glass(255);
     }
 
     protected void drawBtn(GuiGraphicsExtractor ctx, Btn b, int mx, int my) {
