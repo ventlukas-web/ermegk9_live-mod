@@ -50,6 +50,8 @@ public class EmreConfig {
     public int radius = 10;
     /** Stand der Einstellungen, damit neue Standardwerte einmalig uebernommen werden. */
     public int version = 0;
+    /** true = alles sieht aus wie normales Minecraft, false = Emre Style. */
+    public boolean vanilla = false;
     /** Deckkraft des Menues in Prozent. */
     public int menuOpacity = 55;
 

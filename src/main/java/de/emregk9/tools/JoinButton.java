@@ -108,6 +108,7 @@ public class JoinButton extends Feature {
 
     /** Die beiden Knoepfe im Emre-Design ueber die Vanilla-Optik zeichnen. */
     private void paint(GuiGraphicsExtractor ctx, Minecraft mc, int mx, int my) {
+        if (Gfx.vanilla()) return; // normale Minecraft-Knoepfe
         Gfx.apply();
         Screen ts = de.emregk9.C.screen(mc);
         if (ts != null && SkinView.ready()) {

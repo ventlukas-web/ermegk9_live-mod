@@ -27,6 +27,7 @@ public abstract class WidgetStyleMixin {
             AbstractWidget w = (AbstractWidget) self;
             boolean button = (self instanceof Button && !(self instanceof ImageButton) && !(self instanceof LockIconButton)
                 && !w.getMessage().getString().isEmpty()) || self instanceof CycleButton;
+            if (w.getWidth() <= 24 || w.getHeight() < 14) return; // Symbol- und Textknoepfe bleiben, wie sie sind
             if (button) { MenuDesign.button(ctx, w, ctx.mouseX(), ctx.mouseY()); ci.cancel(); return; }
             if (self instanceof AbstractSliderButton) {
                 double v = self instanceof SliderValueAccess acc ? acc.emre$value() : 0.5;

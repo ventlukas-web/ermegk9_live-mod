@@ -81,9 +81,9 @@ public class MenuScreen extends JScreen {
     protected void build() {
         cards.clear(); setRows.clear();
         pw = Math.min(width, Math.max(390, Math.min(620, width * 72 / 100)));
-        ph = Math.min(height, Math.max(216, Math.min(340, height * 75 / 100)));
+        ph = Math.min(height, Math.max(242, Math.min(364, height * 80 / 100)));
         ox = (width - pw) / 2; oy = (height - ph) / 2; right = ox + pw;
-        top = oy + 30;
+        top = oy + 56;
         bottom = oy + ph - 10;
         detW = pw < 560 ? 150 : 176;
         gridX = ox + 10 + sideW + 8;
@@ -105,6 +105,11 @@ public class MenuScreen extends JScreen {
         button("Tasten", () -> Screens.open(KeysScreen::new), ox + 14, bottom - 46, sideW - 8, 14, PLAIN);
         button("HUD-Editor", () -> Screens.open(HudEditorScreen::new), ox + 14, bottom - 30, sideW - 8, 14, PLAIN);
         button("Fertig", this::onClose, ox + 14, bottom - 14, sideW - 8, 14, ACCENT);
+
+        // Die zwei grossen Schalter fuer den Stil
+        int half = (pw - 32) / 2;
+        button(() -> "Vanilla", () -> style(true), ox + 14, oy + 30, half, 20, () -> EmreConfig.get().vanilla ? ACCENT : PLAIN);
+        button(() -> "Emre Style", () -> style(false), ox + 18 + half, oy + 30, half, 20, () -> EmreConfig.get().vanilla ? PLAIN : ACCENT);
 
         // Suche ganz oben
         var search = field(right - detW - 10, oy + 7, detW, 18, query, 40, v -> {
@@ -328,6 +333,14 @@ public class MenuScreen extends JScreen {
 
     // ---------------------------------------------------------------- Zeichnen
 
+    private void style(boolean vanilla) {
+        EmreConfig k = EmreConfig.get();
+        k.vanilla = vanilla;
+        k.save();
+        Gfx.apply();
+        rebuildWidgets();
+    }
+
     /** Fenster, durch das man das Spiel noch sieht (Deckkraft unter Themes). */
     private void glassPanel(GuiGraphicsExtractor ctx) {
         int a = EmreConfig.get().menuOpacity * 255 / 100;
@@ -346,14 +359,13 @@ public class MenuScreen extends JScreen {
     @Override
     protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         glassPanel(ctx);
-        ctx.fill(ox + 10 + sideW, top, ox + 11 + sideW, bottom, Gfx.LINE);
         int dx = right - detW - 10;
         Gfx.box(ctx, dx, top, detW, bottom - top, Gfx.TILE, Gfx.LINE);
     }
 
     @Override
     protected void foreground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
-        int headW = SkinView.ready() ? 16 : 0;
+        int headW = SkinView.ready() && !Gfx.vanilla() ? 16 : 0;
         if (headW > 0) SkinView.head(ctx, ox + 14, oy + 9, 14);
         logo(ctx, ox + 14 + headW, oy + 14);
         drawSkin(ctx);
@@ -361,7 +373,6 @@ public class MenuScreen extends JScreen {
         if (st != null) de.emregk9.core.Ui.chip(ctx, font, st, right - detW - 48, oy + 12, Gfx.LIVE);
         int subX = ox + 14 + headW + logoW() + 8;
         ctx.text(font, font.plainSubstrByWidth((searching() ? "Suche" : cat.label), Math.max(0, right - detW - 54 - subX)), subX, oy + 14, Gfx.MUTED, false);
-        Gfx.hgrad(ctx, ox + 14, oy + 25, right - 14, oy + 26, Gfx.ACC1, Gfx.alpha(Gfx.ACC2, 0));
 
         if (cat == Category.THEMES && !searching()) { drawThemes(ctx, mx, my); return; }
         if (cat == Category.COMMANDS && !searching()) { drawCommands(ctx, mx, my); return; }
@@ -412,7 +423,7 @@ public class MenuScreen extends JScreen {
 
     /** emregk9_live als Figur im freien Platz unter den Bereichen (nur wenn genug Platz ist). */
     private void drawSkin(GuiGraphicsExtractor ctx) {
-        if (!SkinView.ready()) return;
+        if (!SkinView.ready() || Gfx.vanilla()) return;
         int free = (bottom - 66) - sideEnd;
         int s = Math.min(4, (free - 6) / 32);
         if (s < 1) return;

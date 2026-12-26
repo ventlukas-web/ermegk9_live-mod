@@ -46,6 +46,7 @@ public record EmreTheme(String id, String name, int acc1, int acc2, int bg, int 
     /** Aktuelles Theme laut Config (inkl. "Eigenes"). */
     public static EmreTheme current() {
         EmreConfig c = EmreConfig.get();
+        if (c.vanilla) return new EmreTheme("vanilla", "Vanilla", 0xFFFFFFFF, 0xFFFFFFFF, 0x101010, 0xFFFFFFFF, 0xFFA0A0A0);
         if ("custom".equals(c.theme)) {
             EmreTheme base = ALL.get(0);
             return new EmreTheme("custom", "Eigenes", parse(c.customAcc1, base.acc1), parse(c.customAcc2, base.acc2),

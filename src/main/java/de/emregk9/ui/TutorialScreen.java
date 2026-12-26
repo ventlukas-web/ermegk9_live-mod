@@ -34,7 +34,7 @@ public class TutorialScreen extends JScreen {
                 "Hier siehst du in ein paar Schritten, was sie kann.",
                 "Du kannst die Anleitung jederzeit schließen und später im Menü wieder öffnen."), null, null),
             new Step("Das Menü", List.of("Mit " + key(EmreClient.menuKey) + " öffnest du das Menü.",
-                "Links wählst du den Bereich, in der Mitte schaltest du Funktionen an und aus, rechts stellst du sie ein."),
+                "Oben wechselst du zwischen Vanilla und Emre Style. Links wählst du den Bereich, in der Mitte schaltest du Funktionen an und aus, rechts stellst du sie ein."),
                 "Menü ansehen", menu(Category.HUD)),
             new Step("Anzeigen verschieben", List.of("Am Anfang ist nur der Twitch-Chat an. FPS, Rüstung, Tasten und mehr schaltest du im Menü unter HUD ein.",
                 "Alle Anzeigen kannst du mit der Maus dahin ziehen, wo du sie haben willst."),
@@ -80,7 +80,6 @@ public class TutorialScreen extends JScreen {
     @Override
     protected void background(GuiGraphicsExtractor ctx, int mx, int my) {
         panel(ctx, bx, by, bw, bh);
-        for (int i = 0; i < 8; i++) ctx.fill(bx - 8 + i, by + 40 - i / 2, bx - 7 + i, by + 41 + i / 2, Gfx.alpha(Gfx.BG, de.emregk9.EmreConfig.get().menuOpacity * 255 / 100)); // Spitze der Sprechblase
     }
 
     @Override
@@ -91,7 +90,7 @@ public class TutorialScreen extends JScreen {
         ctx.text(font, Component.literal(st.title()).withStyle(s -> s.withBold(true)), bx + 12, by + 10, Gfx.ACC1, false);
         String n = (page + 1) + "/" + steps.size();
         ctx.text(font, n, bx + bw - 10 - font.width(n), by + 10, Gfx.MUTED, false);
-        Gfx.hgrad(ctx, bx + 12, by + 21, bx + 12 + (bw - 24) * (page + 1) / steps.size(), by + 23, Gfx.ACC1, Gfx.ACC2);
+        de.emregk9.core.Ui.bar(ctx, bx + 12, by + 21, bw - 24, 3, (page + 1) / (float) steps.size());
         int y = by + 30, end = by + bh - (st.tryIt() != null ? 52 : 30);
         for (String t : st.text()) {
             for (FormattedCharSequence l : font.split(Component.literal(t), bw - 24)) {

@@ -106,7 +106,7 @@ public abstract class JScreen extends de.emregk9.C.Base {
         if (st == GHOST) {
             if (hover) Gfx.round(ctx, x, y, bw, bh, 0, Gfx.TILE_HOVER);
         } else Ui.tile(ctx, x, y, bw, bh, hover, st == ACCENT);
-        int col = st == ACCENT ? 0xFF1A1016 : Gfx.TEXT;
+        int col = st == ACCENT && !Gfx.vanilla() ? 0xFF1A1016 : st == ACCENT ? 0xFFFFFFA0 : Gfx.TEXT;
         String shown = font.width(label) > bw - 6 ? font.plainSubstrByWidth(label, bw - 10) + "…" : label;
         ctx.text(font, shown, x + (bw - font.width(shown)) / 2, y + (bh - 8) / 2, col, false);
     }
