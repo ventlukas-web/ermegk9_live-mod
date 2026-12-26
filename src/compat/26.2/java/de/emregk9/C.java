@@ -48,6 +48,11 @@ public final class C {
     public static void chat(Minecraft mc, Component msg) { if (mc.gui != null) mc.gui.hud.getChat().addClientSystemMessage(msg); }
     public static com.mojang.blaze3d.pipeline.RenderTarget target(Minecraft mc) { return mc.gameRenderer.mainRenderTarget(); }
 
+    // ---- Befehls-Argumente
+    public static com.mojang.brigadier.arguments.ArgumentType<String> word() { return com.mojang.brigadier.arguments.StringArgumentType.word(); }
+    public static com.mojang.brigadier.arguments.ArgumentType<String> greedy() { return com.mojang.brigadier.arguments.StringArgumentType.greedyString(); }
+    public static com.mojang.brigadier.arguments.ArgumentType<Integer> integer(int a, int b) { return com.mojang.brigadier.arguments.IntegerArgumentType.integer(a, b); }
+
     // ---- Widgets
     public static boolean vis(AbstractWidget w) { return w.visible; }
     public static void vis(AbstractWidget w, boolean b) { w.visible = b; }
