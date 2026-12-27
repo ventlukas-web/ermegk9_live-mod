@@ -76,7 +76,7 @@ public abstract class HudFeature extends Feature {
         if (lastSize == null) return;
         float s = scale();
         bx = x; by = y; bw = lastSize[0] * s; bh = lastSize[1] * s; drawn = true;
-        var m = ctx.getMatrices();
+        var m = de.emregk9.C.pose(ctx);
         m.pushMatrix();
         m.translate(x, y);
         m.scale(s, s);

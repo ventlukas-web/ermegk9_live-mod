@@ -65,7 +65,7 @@ public class TimerScreen extends JScreen {
         String t = Timers.fmtMs(Timers.elapsed());
         int tw = textRenderer.getWidth(Text.literal(t).styled(s -> s.withBold(true)));
         float sc = Math.min(3f, (half - 4) / (float) Math.max(1, tw));
-        var m = ctx.getMatrices();
+        var m = de.emregk9.C.pose(ctx);
         m.pushMatrix();
         m.translate(lx + half / 2f, py + 66);
         m.scale(sc, sc);

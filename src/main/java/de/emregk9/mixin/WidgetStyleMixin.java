@@ -21,6 +21,7 @@ public abstract class WidgetStyleMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
     private void emre$style(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         try {
+            if (!de.emregk9.Gfx.vanilla() && MenuDesign.OWN.contains(this)) { ci.cancel(); return; }
             if (!MenuDesign.buttons()) return;
             if (MinecraftClient.getInstance().currentScreen instanceof JScreen) return; // eigene Screens zeichnen selbst
             Object self = this;

@@ -90,7 +90,11 @@ public abstract class JScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        // Die Vanilla-Knoepfe nur fuer Klicks benutzen, nicht zeichnen (sonst steht ihr Text in 1.21.4/1.21.5 doppelt da)
+        List<ButtonWidget> hiddenBtns = new ArrayList<>();
+        for (Btn b : btns) if (b.w().visible) { hiddenBtns.add(b.w()); b.w().visible = false; }
         super.render(ctx, mouseX, mouseY, delta);
+        for (ButtonWidget w : hiddenBtns) w.visible = true;
         for (Btn b : btns) {
             if (!b.w().visible) continue;
             drawBtn(ctx, b, mouseX, mouseY);

@@ -3,10 +3,12 @@ plugins {
 }
 
 base { archivesName = "EmreGK9" }
-version = '1.6.0'
+version = '1.7.0'
 group = 'de.emregk9'
 
 repositories { mavenCentral() }
+
+sourceSets.main.java.srcDir file("src/compat/${project.compat}/java")
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
@@ -16,16 +18,29 @@ dependencies {
 }
 
 processResources {
-    inputs.property "version", project.version
-    filesMatching("fabric.mod.json") { expand "version": project.version }
+    def m = [version: project.version, mc: project.mc_range]
+    inputs.properties m
+    filesMatching("fabric.mod.json") { expand m }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
 }
 
 java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+}
+if (project.hasProperty('selftest')) {
+    fabricApi {
+        configureTests {
+            createSourceSet = true
+            modId = "emregk9-test"
+            enableGameTests = false
+            enableClientGameTests = true
+            eula = false
+        }
+    }
 }

@@ -33,6 +33,9 @@ public class MenuDesign extends Feature {
         try { return self != null && !Gfx.vanilla() && self.isOn() && Store.bool(self.id, key, true); } catch (Throwable t) { return false; }
     }
 
+    /** Knoepfe, die JoinButton selbst zeichnet. */
+    public static final java.util.Set<Object> OWN = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
     public static boolean buttons() { return on("buttons"); }
     public static boolean backgrounds() { return on("backgrounds"); }
     public static boolean title() { return on("title"); }
@@ -111,6 +114,15 @@ public class MenuDesign extends Feature {
 
     // ---------------------------------------------------------------- Ladebildschirm
 
+    private static final String[] LOGO = {
+        "#####  #   #  ####   #####   ####  #   #   ### ",
+        "#      ## ##  #   #  #      #      #  #   #   #",
+        "#      # # #  #   #  #      #      # #    #   #",
+        "####   # # #  ####   ####   #  ##  ##      ####",
+        "#      #   #  # #    #      #   #  # #        #",
+        "#      #   #  #  #   #      #   #  #  #   #   #",
+        "#####  #   #  #   #  #####   ####  #   #   ### "};
+
     /** Ladebildschirm: Hintergrund, grosses Logo, Fortschritt. alpha fuer das Ausblenden am Ende. */
     public static void splash(DrawContext ctx, int w, int h, float progress, float alpha) {
         if (alpha <= 0.01f) return;
@@ -119,24 +131,15 @@ public class MenuDesign extends Feature {
         int bg = 0xFF000000 | Gfx.BG;
         ctx.fillGradient(0, 0, w, h, Gfx.alpha(Gfx.lerp(bg, Gfx.ACC1, 0.08f), a), Gfx.alpha(Gfx.lerp(bg, Gfx.ACC2, 0.14f), a));
         if (a < 30) return;
-        TextRenderer tr = MinecraftClient.getInstance().textRenderer;
-        String name = "EMREGK9";
-        int tw = tr.getWidth(Text.literal(name).styled(s -> s.withBold(true)));
-        float sc = Math.max(2f, Math.min(6f, w * 0.55f / tw));
-        var m = ctx.getMatrices();
-        m.pushMatrix();
-        m.translate(w / 2f, h / 2f - 18);
-        m.scale(sc, sc);
-        int cx = -tw / 2, n = name.length() - 1;
-        for (int i = 0; i < name.length(); i++) {
-            Text ch = Text.literal(String.valueOf(name.charAt(i))).styled(s -> s.withBold(true));
-            ctx.drawTextWithShadow(tr, ch, cx, -4, Gfx.alpha(Gfx.lerp(Gfx.ACC1, Gfx.ACC2, (float) i / n), a));
-            cx += tr.getWidth(ch);
+        // Logo aus Kaestchen statt Schrift: die Schrift ist hier noch nicht geladen
+        int cols = LOGO[0].length(), px = Math.max(2, Math.min(8, w * 55 / 100 / cols)), tw = cols * px;
+        int lx = (w - tw) / 2, ly = h / 2 - 4 * px - 14;
+        for (int y = 0; y < LOGO.length; y++) for (int x = 0; x < cols; ) {
+            if (LOGO[y].charAt(x) != '#') { x++; continue; }
+            ctx.fill(lx + x * px, ly + y * px, lx + (x + 1) * px, ly + (y + 1) * px, Gfx.alpha(Gfx.lerp(Gfx.ACC1, Gfx.ACC2, x / (float) cols), a));
+            x++;
         }
-        m.popMatrix();
-        String sub = "by emregk9_live";
-        ctx.drawTextWithShadow(tr, sub, (w - tr.getWidth(sub)) / 2, (int) (h / 2f - 18 + 6 * sc), Gfx.alpha(Gfx.MUTED, a));
-        int bw = Math.min(w - 40, (int) (tw * sc)), bx = (w - bw) / 2, by = (int) (h / 2f - 18 + 6 * sc + 18);
+        int bw = tw, bx = lx, by = ly + 8 * px + 12;
         Gfx.round(ctx, bx, by, bw, 6, 0, Gfx.alpha(0xFFFFFFFF, Math.min(a, 0x22)));
         int fw = Math.round(bw * Math.max(0, Math.min(1, progress)));
         if (fw > 2) Gfx.roundGrad(ctx, bx, by, fw, 6, Gfx.alpha(Gfx.ACC1, a), Gfx.alpha(Gfx.ACC2, a));

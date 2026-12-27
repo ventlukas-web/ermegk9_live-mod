@@ -268,8 +268,8 @@ public class Auction extends HudFeature {
             String cmd = "/pay " + e.getKey() + " " + e.getValue();
             MutableText t = Text.literal(e.getKey() + " " + Payments.fmt(e.getValue()) + "  ").styled(s -> s.withColor(Gfx.TEXT & 0xFFFFFF))
                 .append(Text.literal("[Zurückzahlen]").styled(s -> s.withColor(Gfx.ACC2 & 0xFFFFFF).withBold(true)
-                    .withClickEvent(new ClickEvent.SuggestCommand(cmd))
-                    .withHoverEvent(new HoverEvent.ShowText(Text.literal(cmd)))));
+                    .withClickEvent(de.emregk9.C.suggest(cmd))
+                    .withHoverEvent(de.emregk9.C.hover(Text.literal(cmd)))));
             Chat.info(t);
         }
         if (any) Chat.info("Klick trägt /pay ein – Enter drückst du selbst.");
@@ -352,13 +352,13 @@ public class Auction extends HudFeature {
         String leader = demo ? "Spieler1" : bestName;
         if (c != null) {
             int tc = urgent && (now / 250) % 2 == 0 ? Gfx.TEXT : urgent ? Gfx.BAD : Gfx.ACC1;
-            c.getMatrices().pushMatrix(); c.getMatrices().translate(x, y); c.getMatrices().scale(2f, 2f);
+            de.emregk9.C.pose(c).pushMatrix(); de.emregk9.C.pose(c).translate(x, y); de.emregk9.C.pose(c).scale(2f, 2f);
             c.drawTextWithShadow(tr, time, 0, 0, tc);
-            c.getMatrices().popMatrix();
+            de.emregk9.C.pose(c).popMatrix();
             String hi = "$" + Payments.fmt(high);
-            c.getMatrices().pushMatrix(); c.getMatrices().translate(r - tr.getWidth(hi) * 1.5f, y); c.getMatrices().scale(1.5f, 1.5f);
+            de.emregk9.C.pose(c).pushMatrix(); de.emregk9.C.pose(c).translate(r - tr.getWidth(hi) * 1.5f, y); de.emregk9.C.pose(c).scale(1.5f, 1.5f);
             c.drawTextWithShadow(tr, hi, 0, 0, Gfx.ACC2);
-            c.getMatrices().popMatrix();
+            de.emregk9.C.pose(c).popMatrix();
         }
         String under = leader == null ? "Startgebot" : "von " + leader;
         right(c, tr, tr.trimToWidth(under, 110), r, y + 14, leader == null ? Gfx.MUTED : Gfx.TEXT);

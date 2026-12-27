@@ -34,7 +34,7 @@ public final class TwitchHud {
     private TwitchHud() {}
 
     /** HUD-Callback (jeden Frame). */
-    public static void render(DrawContext ctx, RenderTickCounter tick) {
+    public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.options.hudHidden) return;
         if (mc.currentScreen instanceof de.emregk9.ui.JScreen) return; // in EmreGK9-Screens nicht durchscheinen (Editor zeichnet selbst)
@@ -97,7 +97,7 @@ public final class TwitchHud {
         bx = px; by = py; bw = w * s; bh = h * s; drawnAt = System.currentTimeMillis();
 
         int bgA = Math.round(cfg.bgOpacity * 2.55f);
-        var mat = ctx.getMatrices();
+        var mat = C.pose(ctx);
         mat.pushMatrix();
         mat.translate(px, py);
         mat.scale(s, s);

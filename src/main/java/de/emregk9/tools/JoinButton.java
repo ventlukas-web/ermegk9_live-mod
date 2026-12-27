@@ -6,6 +6,7 @@ import de.emregk9.core.Category;
 import de.emregk9.core.Feature;
 import de.emregk9.core.Ui;
 import de.emregk9.ui.MenuScreen;
+import de.emregk9.visual.MenuDesign;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.MinecraftClient;
@@ -51,6 +52,7 @@ public class JoinButton extends Feature {
             for (int tries = 0; tries < 10 && overlaps(screen, screen.width - 96, menuY, 88, 20); tries++) menuY -= 24;
             menu = ButtonWidget.builder(Text.literal("EmreGK9"), b -> client.setScreen(new MenuScreen(screen)))
                 .dimensions(screen.width - 96, menuY, 88, 20).build();
+            MenuDesign.OWN.add(menu);
             Screens.getButtons(screen).add(menu);
             // Vor jedem Bild pruefen: Launcher/Mods verschieben die Knoepfe manchmal erst nach dem Aufbau
             ScreenEvents.beforeRender(screen).register((s, ctx, mx, my, d) -> keepFree(s));
@@ -87,6 +89,7 @@ public class JoinButton extends Feature {
         while (y >= 4 && overlaps(screen, x, y, bw, bh)) y -= 4;
         if (y < 4) return; // kein freier Platz: lieber kein Knopf als etwas verdecken
         join = ButtonWidget.builder(Text.literal(name() + " beitreten"), b -> connect(client, screen)).dimensions(x, y, bw, bh).build();
+        MenuDesign.OWN.add(join);
         Screens.getButtons(screen).add(join);
     }
 

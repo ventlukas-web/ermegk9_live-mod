@@ -34,7 +34,7 @@ public final class Notify {
             long el = now - c.at;
             float in = Math.min(1f, el / 220f), out = el > LIFE - 300 ? (LIFE - el) / 300f : 1f;
             float ease = 1f - (1f - in) * (1f - in);
-            int w = Math.max(tr.width(c.title) , tr.width(c.text)) + 18;
+            int w = Math.max(tr.width(Component.literal(c.title).withStyle(st -> st.withBold(true))) , tr.width(c.text)) + 18;
             int h = 26;
             int sh = ctx.guiHeight();
             while (y + h < sh - 4 && !Layout.free(sw - 6 - w, y, w, h)) y += 4;   // belegten HUDs ausweichen

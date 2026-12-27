@@ -12,7 +12,7 @@ final class Glow {
 
     private Glow(MinecraftClient mc, DrawContext ctx) {
         var pl = mc.player;
-        float td = mc.getRenderTickCounter().getTickProgress(true);
+        float td = de.emregk9.C.tickDelta(mc);
         Vec3d eye = pl.getCameraPosVec(td);
         ex = eye.x; ey = eye.y; ez = eye.z;
         double yaw = Math.toRadians(pl.getYaw(td)), pitch = Math.toRadians(pl.getPitch(td));

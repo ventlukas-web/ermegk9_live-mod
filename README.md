@@ -1,4 +1,4 @@
-# EmreGK9 (Fabric, Minecraft 1.21.11)
+# EmreGK9 (Fabric, Minecraft 1.21.4 bis 26.4)
 
 Client-Mod für emregk9_live. Design in Gold und Hellrosa, sein Skin im Menü und im Hauptmenü. Kein Gambling, keine Spawnerpreise, kein Auto-Update.
 
@@ -20,5 +20,5 @@ Am Anfang ist nur der Twitch-Chat eingeschaltet, alle anderen HUDs sind aus.
 | Themes | 30 Farbschemas und eigene Farben |
 | Musik / Server | Spotify, Beitreten-Button |
 
-Installieren: Fabric Loader und Fabric API für 1.21.11, dann die Jar nach `%appdata%\.minecraft\mods` legen.
-Bauen: Jeder Push baut die Jar über GitHub Actions (Artifact `emregk9-jar`, Release `latest`).
+Installieren: Fabric Loader und Fabric API für deine Version, dann die passende Jar aus den Releases nach `%appdata%\.minecraft\mods` legen.
+Bauen: Jeder Push baut die Jar über GitHub Actions (Release `latest`). `src` ist für 1.21.4 bis 1.21.11, `mc26` für 26.1 bis 26.4.

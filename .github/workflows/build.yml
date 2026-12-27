@@ -16,7 +16,14 @@ jobs:
           - { mc: "26.3", dir: mc26, compat: "26.3", range: "~26.3", java: 25, gradle: 9.8.0 }
           - { mc: "26.2", dir: mc26, compat: "26.2", range: "~26.2", java: 25, gradle: 9.8.0 }
           - { mc: "26.1.2", dir: mc26, compat: "26.1", range: "~26.1", java: 25, gradle: 9.8.0 }
-          - { mc: "1.21.11", dir: ".", compat: "1.21.11", range: "1.21.11", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.11", dir: ".", compat: "1.21.9", range: "1.21.11", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.10", dir: ".", compat: "1.21.9", range: "1.21.10", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.9", dir: ".", compat: "1.21.9", range: "1.21.9", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.8", dir: ".", compat: "1.21.6", range: "1.21.8", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.7", dir: ".", compat: "1.21.6", range: "1.21.7", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.6", dir: ".", compat: "1.21.6", range: "1.21.6", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.5", dir: ".", compat: "1.21.5", range: "1.21.5", java: 21, gradle: 9.2.1 }
+          - { mc: "1.21.4", dir: ".", compat: "1.21.4", range: "1.21.4", java: 21, gradle: 9.2.1 }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -34,7 +41,7 @@ jobs:
           if [ "${{ matrix.dir }}" = "." ]; then
             YARN=$(curl -s https://meta.fabricmc.net/v2/versions/yarn/$MC | jq -r '.[0].version'); A="$A -Pyarn_mappings=$YARN"
           fi
-          gradle build $A "-Pmc_range=${{ matrix.range }}" --no-daemon
+          for n in 1 2 3; do gradle build $A "-Pmc_range=${{ matrix.range }}" --no-daemon && break; [ $n = 3 ] && exit 1; sleep 40; done   # Download-Server sind manchmal ueberlastet
           mkdir -p "$GITHUB_WORKSPACE/fertig"; J=$(ls build/libs/*.jar | grep -v sources | head -1)
           V=$(unzip -p "$J" fabric.mod.json | jq -r .version); cp "$J" "$GITHUB_WORKSPACE/fertig/EmreGK9-$V-mc$MC.jar"
       - uses: actions/upload-artifact@v4
